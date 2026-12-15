@@ -138,7 +138,14 @@ export async function retrieveRelevantChunks(
   });
 
   if (queryVector && candidates.some((item) => item.score > 0)) {
-    return candidates.sort((a, b) => b.score - a.score).slice(0, topK).map(({ item, score }) => ({ ...item, score }));
+    const ranked = candidates.sort((a, b) => b.score - a.score);
+    if (pageHint === null) return ranked.slice(0, topK).map(({ item, score }) => ({ ...item, score }));
+
+    // Reserve room for related passages outside the requested page.
+    const pageChunks = ranked.filter((entry) => entry.item.pageNumber === pageHint).slice(0, 2);
+    const pageIds = new Set(pageChunks.map((entry) => entry.item.id));
+    const relatedChunks = ranked.filter((entry) => !pageIds.has(entry.item.id));
+    return [...pageChunks, ...relatedChunks].slice(0, topK).map(({ item, score }) => ({ ...item, score }));
   }
 
   const lexical = rankLexically(query, candidates.map((candidate) => candidate.item))
@@ -147,6 +154,7 @@ export async function retrieveRelevantChunks(
 
   const requestedPage = rows
     .filter((row) => row.page_number === pageHint)
+    .slice(0, 2)
     .map((row) => {
       const item: StoredChunk = {
         id: row.id,
