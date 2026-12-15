@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type Database from "@tauri-apps/plugin-sql";
-import { chunkDocumentText, cosineSimilarity, rankLexically, type TextChunk } from "./rag-utils";
+import { chunkDocumentText, cosineSimilarity, extractPageHint, lexicalScore, rankLexically, type TextChunk } from "./rag-utils";
 
 export const EMBEDDING_MODEL = "nomic-embed-text:latest";
 
@@ -83,8 +83,12 @@ export async function retrieveRelevantChunks(
   db: Database,
   query: string,
   documentIds: number[] = [],
-  topK = 8
+  topK = 5
 ): Promise<RetrievedChunk[]> {
+  const pageHint = extractPageHint(query);
+  const documentFilter = documentIds.length
+    ? \`WHERE c.document_id IN (\${documentIds.map((_, index) => \`$\${index + 1}\`).join(", ")})\`
+    : "";
   const rows = await db.select<Array<{
     id: number;
     document_id: number;
@@ -95,14 +99,14 @@ export async function retrieveRelevantChunks(
     embedding: string | null;
     embedding_model: string | null;
   }>>(
-    "SELECT c.id, c.document_id, d.name AS document_name, c.page_number, c.chunk_index, c.content, c.embedding, c.embedding_model FROM document_chunks c JOIN documents d ON d.id = c.document_id ORDER BY c.document_id, c.chunk_index"
+    \`SELECT c.id, c.document_id, d.name AS document_name, c.page_number, c.chunk_index, c.content, c.embedding, c.embedding_model FROM document_chunks c JOIN documents d ON d.id = c.document_id \${documentFilter} ORDER BY c.document_id, c.chunk_index\`,
+    documentIds
   );
 
-  const filtered = documentIds.length ? rows.filter((row) => documentIds.includes(row.document_id)) : rows;
-  if (!filtered.length) return [];
+  if (!rows.length) return [];
 
   let queryVector: number[] | null = null;
-  if (filtered.some((row) => row.embedding && row.embedding_model === EMBEDDING_MODEL)) {
+  if (rows.some((row) => row.embedding && row.embedding_model === EMBEDDING_MODEL)) {
     try {
       queryVector = (await embedTexts([query]))[0] ?? null;
     } catch {
@@ -110,7 +114,7 @@ export async function retrieveRelevantChunks(
     }
   }
 
-  const candidates = filtered.map((row) => {
+  const candidates = rows.map((row) => {
     const item: StoredChunk = {
       id: row.id,
       documentId: row.document_id,
@@ -129,6 +133,8 @@ export async function retrieveRelevantChunks(
         score = 0;
       }
     }
+    // Preserve the explicitly requested page even when semantic ranking places it lower.
+    if (pageHint !== null && row.page_number === pageHint) score += 1.5;
     return { item, score };
   });
 
@@ -136,15 +142,44 @@ export async function retrieveRelevantChunks(
     return candidates.sort((a, b) => b.score - a.score).slice(0, topK).map(({ item, score }) => ({ ...item, score }));
   }
 
-  return rankLexically(query, candidates.map((candidate) => candidate.item))
-    .slice(0, topK)
+  const lexical = rankLexically(query, candidates.map((candidate) => candidate.item))
     .map(({ item, score }) => ({ ...item, score }));
+  if (pageHint === null) return lexical.slice(0, topK);
+
+  const requestedPage = rows
+    .filter((row) => row.page_number === pageHint)
+    .map((row) => {
+      const item: StoredChunk = {
+        id: row.id,
+        documentId: row.document_id,
+        documentName: row.document_name,
+        pageNumber: row.page_number,
+        chunkIndex: row.chunk_index,
+        content: row.content,
+        embedding: row.embedding,
+        embeddingModel: row.embedding_model
+      };
+      return { ...item, score: lexicalScore(query, item.content) + 1.5 };
+    });
+  const pageIds = new Set(requestedPage.map((item) => item.id));
+  return [...requestedPage, ...lexical.filter((item) => !pageIds.has(item.id))].slice(0, topK);
 }
 
-export function buildSourceContext(chunks: RetrievedChunk[]): string {
-  return chunks.map((chunk) =>
-    "[Fonte: " + chunk.documentName + ", pagina " + chunk.pageNumber + "]\n" + chunk.content
-  ).join("\n\n---\n\n");
+export function buildSourceContext(
+  chunks: RetrievedChunk[],
+  maxChunks = 8,
+  maxCharsPerChunk = 1100
+): string {
+  return chunks.slice(0, maxChunks).map((chunk) => {
+    const content = chunk.content.trim();
+    let excerpt = content;
+    if (content.length > maxCharsPerChunk) {
+      let end = content.lastIndexOf(" ", maxCharsPerChunk);
+      if (end < maxCharsPerChunk * 0.7) end = maxCharsPerChunk;
+      excerpt = content.slice(0, end).trimEnd() + " …";
+    }
+    return "[Fonte: " + chunk.documentName + ", pagina " + chunk.pageNumber + "]\n" + excerpt;
+  }).join("\n\n---\n\n");
 }
 
 export async function reindexAllDocuments(
