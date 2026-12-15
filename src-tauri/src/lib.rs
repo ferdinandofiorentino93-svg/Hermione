@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 use std::process::Command;
 use std::time::Duration;
 use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
+use tauri::{AppHandle, Emitter};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 const OLLAMA_URL: &str = "http://127.0.0.1:11434";
@@ -32,6 +33,44 @@ struct ChatMessage {
 #[derive(Debug, Deserialize)]
 struct ChatResponse {
     message: ChatMessage,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatStreamResponse {
+    #[serde(default)]
+    message: Option<ChatMessage>,
+    #[serde(default)]
+    done: bool,
+    error: Option<String>,
+}
+
+fn forward_ollama_stream_line(
+    app: &AppHandle,
+    event_name: &str,
+    line: &[u8],
+    answer: &mut String,
+) -> Result<bool, String> {
+    let line = line.strip_suffix(b"\n").unwrap_or(line);
+    let line = line.strip_suffix(b"\r").unwrap_or(line);
+    if line.is_empty() {
+        return Ok(false);
+    }
+
+    let payload: ChatStreamResponse = serde_json::from_slice(line)
+        .map_err(|error| format!("Blocco di risposta Ollama non valido: {error}"))?;
+    if let Some(error) = payload.error {
+        return Err(format!("Ollama ha interrotto la risposta: {error}"));
+    }
+
+    if let Some(message) = payload.message {
+        if !message.content.is_empty() {
+            answer.push_str(&message.content);
+            app.emit(event_name, message.content)
+                .map_err(|error| format!("Impossibile aggiornare la risposta in Hermione: {error}"))?;
+        }
+    }
+
+    Ok(payload.done)
 }
 
 #[derive(Debug, Deserialize)]
@@ -329,6 +368,100 @@ async fn chat_with_ollama(
     Ok(payload.message.content)
 }
 
+
+#[tauri::command]
+async fn chat_with_ollama_stream(
+    app: AppHandle,
+    request_id: String,
+    model: String,
+    messages: Vec<ChatMessage>,
+    json_mode: Option<bool>,
+) -> Result<String, String> {
+    if model.trim().is_empty() {
+        return Err("Seleziona un modello locale.".to_string());
+    }
+    if messages.is_empty() {
+        return Err("La conversazione è vuota.".to_string());
+    }
+    if request_id.is_empty()
+        || request_id.len() > 128
+        || !request_id.chars().all(|character| character.is_ascii_alphanumeric() || character == '-' || character == '_')
+    {
+        return Err("Identificativo della richiesta non valido.".to_string());
+    }
+
+    let event_name = format!("hermione:tutor-stream:{request_id}");
+    let client = ollama_client(Duration::from_secs(180))?;
+    let mut request_body = json!({
+        "model": model,
+        "messages": messages,
+        "stream": true,
+        "think": false,
+        "options": {
+            "num_ctx": 4096,
+            "num_predict": 320,
+            "temperature": 0.25
+        }
+    });
+    if json_mode.unwrap_or(false) {
+        request_body["format"] = json!("json");
+    }
+
+    let mut response = client
+        .post(format!("{OLLAMA_URL}/api/chat"))
+        .json(&request_body)
+        .send()
+        .await
+        .map_err(|error| {
+            if error.is_timeout() {
+                "Ollama non ha iniziato a rispondere entro il limite di 180 secondi.".to_string()
+            } else {
+                format!("Il modello locale non ha risposto: {error}")
+            }
+        })?;
+
+    let status = response.status();
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+        return Err(format!("Errore Ollama (HTTP {status}): {body}"));
+    }
+
+    let mut answer = String::new();
+    let mut pending = Vec::<u8>::new();
+    let mut stream_done = false;
+
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|error| format!("Errore durante la ricezione della risposta Ollama: {error}"))?
+    {
+        pending.extend_from_slice(&chunk);
+
+        while let Some(newline) = pending.iter().position(|byte| *byte == b'\n') {
+            let line: Vec<u8> = pending.drain(..=newline).collect();
+            if forward_ollama_stream_line(&app, &event_name, &line, &mut answer)? {
+                stream_done = true;
+                break;
+            }
+        }
+
+        if stream_done {
+            break;
+        }
+    }
+
+    if !stream_done && !pending.is_empty() {
+        stream_done = forward_ollama_stream_line(&app, &event_name, &pending, &mut answer)?;
+    }
+
+    if answer.trim().is_empty() {
+        return Err("Ollama ha terminato senza produrre testo. Prova un modello conversazionale differente.".to_string());
+    }
+
+    Ok(answer)
+}
+
+
 pub fn run() {
     let migrations = vec![
         Migration {
@@ -467,7 +600,8 @@ pub fn run() {
             pull_ollama_model,
             delete_ollama_model,
             embed_texts,
-            chat_with_ollama
+            chat_with_ollama,
+            chat_with_ollama_stream
         ])
         .run(tauri::generate_context!())
         .expect("errore durante l'avvio di Hermione");
