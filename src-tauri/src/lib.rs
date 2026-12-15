@@ -83,7 +83,8 @@ fn get_hardware_profile() -> Result<HardwareProfile, String> {
     let refresh = RefreshKind::nothing()
         .with_cpu(CpuRefreshKind::everything())
         .with_memory(MemoryRefreshKind::everything());
-    let system = System::new_with_specifics(refresh);
+    let system = System::new_with_specifics(refresh)
+        .map_err(|error| format!("Impossibile rilevare le risorse del computer: {error}"))?;
 
     let total_ram_gb = system.total_memory() as f64 / 1024_f64.powi(3);
     let available_ram_gb = system.available_memory() as f64 / 1024_f64.powi(3);
