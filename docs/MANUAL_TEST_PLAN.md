@@ -45,6 +45,10 @@ Questa checklist completa la CI: verifica l'app in esecuzione su un computer rea
 - [ ] Verificare che i risultati mostrino documento, pagina e passaggio.
 - [ ] Aprire il tutor da un risultato di ricerca.
 - [ ] Porre una domanda sul passaggio: il tutor deve usare i brani pertinenti e indicare documento/pagina.
+- [ ] Inviare una domanda al tutor e verificare che la risposta inizi a comparire progressivamente, senza attendere la generazione dell'intero testo.
+- [ ] Durante la generazione, verificare che l'indicatore “Sto scrivendo...” rimanga visibile e che il testo già ricevuto non venga perso.
+- [ ] Al termine, verificare che la risposta completa coincida con il testo mostrato durante lo streaming e che un eventuale errore sia mostrato nella stessa bolla.
+- [ ] Ripetere il test con una domanda che indica esplicitamente una pagina (ad esempio “pagina 283”) e verificare che la ricerca privilegi quella pagina senza perdere i riferimenti di fonte.
 - [ ] Disinstallare temporaneamente il modello embedding (solo se si vuole verificare il fallback) e controllare che la ricerca lessicale resti disponibile.
 
 ## Riassunti automatici
