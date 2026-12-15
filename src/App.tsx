@@ -146,12 +146,12 @@ function Dashboard({ stats, models, ollamaAvailable, onNavigate }: { stats: Stat
         <StatCard label="Modelli locali" value={models.length} detail={ollamaAvailable ? "Ollama collegato" : "Configura il motore AI"} icon={<BrainCircuit size={18} />} />
       </section>
 
-      <div className="section-title-row"><div><h2>Il tuo metodo, passo dopo passo</h2><p>Quattro strumenti per trasformare lo studio in apprendimento attivo.</p></div></div>
+      <div className="section-title-row"><div><h2>Il tuo metodo, passo dopo passo</h2><p>Gli strumenti per trasformare lo studio in apprendimento attivo.</p></div></div>
       <section className="module-grid">
         <ModuleCard icon={<BookOpen size={20} />} number="01" title="Prendi appunti" text="Impara a selezionare e organizzare le informazioni con il metodo Cornell." action="Apri il quaderno" onClick={() => onNavigate("notes")} />
         <ModuleCard icon={<LibraryBig size={20} />} number="02" title="Rielabora i documenti" text="Importa i PDF e crea una biblioteca personale consultabile dal tutor." action="Vai alla biblioteca" onClick={() => onNavigate("library")} />
         <ModuleCard icon={<BrainCircuit size={20} />} number="03" title="Comprendi i concetti" text="Fai domande, chiedi esempi e verifica se hai davvero capito." action="Apri il tutor" onClick={() => onNavigate("tutor")} />
-        <ModuleCard icon={<GraduationCap size={20} />} number="04" title="Allenati per l'esame" text="Quiz, esercizi e simulazioni personalizzate sono nella roadmap." action="Scopri i moduli" onClick={() => onNavigate("practice")} />
+        <ModuleCard icon={<GraduationCap size={20} />} number="04" title="Allenati per l'esame" text="Crea quiz e simulazioni d'esame basati sui PDF e verifica ciò che hai imparato." action="Allenati adesso" onClick={() => onNavigate("practice")} />
       </section>
       <section className="bottom-callout"><div className="callout-icon"><Sparkles size={19} /></div><div><strong>Un consiglio per iniziare</strong><p>Alla fine di una lezione, prova a scrivere tre idee importanti e una domanda a cui non sai ancora rispondere.</p></div><button className="text-button" onClick={() => onNavigate("notes")}>Prova ora <span>→</span></button></section>
     </div>
