@@ -270,7 +270,7 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
         </form>
         {searchResults.length > 0 && <div className="search-results">
           <div className="search-results-heading"><strong>{searchResults.length} passaggi pertinenti</strong><button className="text-button" onClick={() => setSearchResults([])}>Chiudi</button></div>
-          {searchResults.map((result) => <article className="search-result" key={result.id}><div><strong>{result.documentName}</strong><span>Pagina {result.pageNumber} · rilevanza {(result.score * 100).toFixed(0)}%</span></div><p>{result.content}</p><button className="text-button" onClick={() => onAskTutor(result.documentName, result.documentId, "Spiegami il passaggio a pagina " + result.pageNumber + " e collegalo al resto del documento.")}>Approfondisci con il tutor →</button></article>)}
+          {searchResults.map((result) => <article className="search-result" key={result.id}><div><strong>{result.documentName}</strong><span>Pagina {result.pageNumber} · rilevanza {Math.min(100, Math.max(0, result.score * 100)).toFixed(0)}%</span></div><p>{result.content}</p><button className="text-button" onClick={() => onAskTutor(result.documentName, result.documentId, "Spiegami il passaggio a pagina " + result.pageNumber + " e collegalo al resto del documento.")}>Approfondisci con il tutor →</button></article>)}
         </div>}
       </section>
 
