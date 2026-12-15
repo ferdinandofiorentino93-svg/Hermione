@@ -5,6 +5,10 @@ Hermione è un'applicazione desktop per imparare a studiare meglio. Non sostitui
 ## Funzioni presenti nella prima versione
 
 - **Tutor didattico locale**: chat con modelli Ollama installati sul computer. Il tutor spiega concetti, propone esempi e cerca nei documenti caricati prima di rispondere.
+- **Piano di Studio adattivo**: obiettivi multipli per esami e verifiche, programma gerarchico generato dall'AI, calendario modificabile, lezioni strutturate, mappe, riassunti, attività e appunti per sessione.
+- **Verifiche e interrogazioni simulate**: controlli di capitolo con voto numerico e giudizio qualitativo, feedback dettagliato, simulazioni orali con dettatura quando WebView2 la supporta e sintesi vocale.
+- **Ripasso intelligente**: intervalli adattati ai risultati, registro delle lacune e scelta dello studente tra recupero mirato, ripetizione del capitolo o prosecuzione.
+- **Centro notifiche**: dashboard notifiche per sessioni, ripassi, risultati e suggerimenti; notifiche native Windows facoltative e orari di silenzio.
 - **Biblioteca PDF**: importazione dei PDF, estrazione del testo pagina per pagina e OCR in italiano per le pagine scansionate.
 - **Ricerca documentale**: suddivisione in blocchi con riferimento alla pagina, ricerca semantica con embeddings locali e ricerca lessicale di riserva.
 - **Riassunti automatici**: sintesi per parti e riepilogo finale con concetti chiave, definizioni, collegamenti e domande di ripasso.
@@ -17,7 +21,8 @@ Hermione è un'applicazione desktop per imparare a studiare meglio. Non sostitui
 - Tauri 2 + React + TypeScript per l'app desktop.
 - Rust per i comandi locali e l'integrazione con Ollama.
 - Ollama per chat ed embeddings sul computer.
-- SQLite per appunti, documenti, blocchi indicizzati, riassunti e risultati.
+- SQLite per appunti, documenti, blocchi indicizzati, riassunti, obiettivi, programma, sessioni, valutazioni e notifiche.
+- Plugin notifiche Tauri per notifiche native Windows su installazione.
 - PDF.js per estrazione e rendering dei PDF.
 - Tesseract.js con dati linguistici italiani per OCR.
 
@@ -59,12 +64,15 @@ Il download iniziale dei modelli Ollama e dei dati OCR richiede una connessione 
 - La valutazione delle risposte aperte è un feedback didattico automatico, non un voto ufficiale.
 - L'OCR può commettere errori con immagini sfocate, impaginazioni complesse, formule e tabelle.
 - La ricerca semantica dipende dalla qualità del modello di embedding e dei blocchi estratti.
-- La rilevazione GPU dedicata al momento copre NVIDIA tramite `nvidia-smi`; per AMD/Apple la raccomandazione usa RAM e CPU.
+- La rilevazione GPU dedicata al momento copre NVIDIA tramite `nvidia-smi`; per AMD la raccomandazione usa RAM e CPU.
+- Il percorso “Conoscenze generali” del Piano di Studio usa il modello Ollama locale e non esegue ricerche web in tempo reale.
+- La dettatura vocale delle risposte orali dipende dal supporto di riconoscimento vocale offerto da WebView2/Windows; la risposta testuale e la sintesi vocale restano disponibili come alternative.
+- Le notifiche di sistema Windows richiedono il permesso dell'utente e un'app installata; il centro notifiche interno resta consultabile nell'app.
 - Updater integrato e firma degli installer non sono ancora implementati.
 
 ## CI e distribuzione
 
-GitHub Actions prova la compilazione per Windows, macOS e Linux. I tag nel formato `v*` avviano la creazione di una GitHub Release in bozza con gli installer prodotti. Una build verde su GitHub non sostituisce il test finale sul computer reale dell'utente.
+GitHub Actions esegue test e build desktop per Windows. Il workflow di release può essere usato successivamente per pubblicare un installer Windows. Una build verde su GitHub non sostituisce il test finale sul computer reale dell'utente.
 
 ## Principio didattico
 

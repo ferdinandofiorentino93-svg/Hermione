@@ -379,9 +379,70 @@ pub fn run() {
             sql: "ALTER TABLE notes ADD COLUMN original_notes TEXT NOT NULL DEFAULT '';",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 11,
+            description: "create_study_goals_table",
+            sql: "CREATE TABLE IF NOT EXISTS study_goals (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, subject TEXT NOT NULL, goal_type TEXT NOT NULL, target_date TEXT NOT NULL, source_mode TEXT NOT NULL, source_document_ids TEXT NOT NULL DEFAULT '[]', days_of_week TEXT NOT NULL DEFAULT '[1,2,3,4,5]', sessions_per_week INTEGER NOT NULL DEFAULT 4, session_minutes INTEGER NOT NULL DEFAULT 60, preferred_time TEXT NOT NULL DEFAULT '18:00', style TEXT NOT NULL DEFAULT 'mixed', depth TEXT NOT NULL DEFAULT 'university', support TEXT NOT NULL DEFAULT 'moderate', status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 12,
+            description: "create_study_topics_table",
+            sql: "CREATE TABLE IF NOT EXISTS study_topics (id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER NOT NULL REFERENCES study_goals(id) ON DELETE CASCADE, parent_id INTEGER REFERENCES study_topics(id) ON DELETE CASCADE, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', estimated_minutes INTEGER NOT NULL DEFAULT 60, position INTEGER NOT NULL DEFAULT 0, mastery_score REAL, last_studied_at TEXT, next_review_at TEXT, weakness_notes TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'not_started', created_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 13,
+            description: "create_study_sessions_table",
+            sql: "CREATE TABLE IF NOT EXISTS study_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER NOT NULL REFERENCES study_goals(id) ON DELETE CASCADE, topic_id INTEGER REFERENCES study_topics(id) ON DELETE SET NULL, title TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'lesson', scheduled_at TEXT NOT NULL, duration_minutes INTEGER NOT NULL DEFAULT 60, status TEXT NOT NULL DEFAULT 'planned', lesson_json TEXT NOT NULL DEFAULT '', student_notes TEXT NOT NULL DEFAULT '', completed_at TEXT, created_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 14,
+            description: "create_study_attempts_table",
+            sql: "CREATE TABLE IF NOT EXISTS study_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER NOT NULL REFERENCES study_goals(id) ON DELETE CASCADE, topic_id INTEGER REFERENCES study_topics(id) ON DELETE SET NULL, session_id INTEGER REFERENCES study_sessions(id) ON DELETE SET NULL, mode TEXT NOT NULL, score REAL NOT NULL, judgment TEXT NOT NULL, strengths_json TEXT NOT NULL DEFAULT '[]', gaps_json TEXT NOT NULL DEFAULT '[]', feedback TEXT NOT NULL DEFAULT '', answers_json TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 15,
+            description: "create_study_notifications_table",
+            sql: "CREATE TABLE IF NOT EXISTS study_notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER REFERENCES study_goals(id) ON DELETE CASCADE, type TEXT NOT NULL, title TEXT NOT NULL, message TEXT NOT NULL, priority TEXT NOT NULL DEFAULT 'normal', dedupe_key TEXT NOT NULL UNIQUE, read_at TEXT, created_at TEXT NOT NULL, delivered_system_at TEXT);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 16,
+            description: "create_study_preferences_table",
+            sql: "CREATE TABLE IF NOT EXISTS study_preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 17,
+            description: "index_study_topics_goal",
+            sql: "CREATE INDEX IF NOT EXISTS idx_study_topics_goal ON study_topics(goal_id, position);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 18,
+            description: "index_study_sessions_due",
+            sql: "CREATE INDEX IF NOT EXISTS idx_study_sessions_due ON study_sessions(status, scheduled_at);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 19,
+            description: "index_study_attempts_goal",
+            sql: "CREATE INDEX IF NOT EXISTS idx_study_attempts_goal ON study_attempts(goal_id, created_at);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 20,
+            description: "index_study_notifications_created",
+            sql: "CREATE INDEX IF NOT EXISTS idx_study_notifications_created ON study_notifications(created_at);",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:hermione.db", migrations)

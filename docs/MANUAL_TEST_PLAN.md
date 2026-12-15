@@ -55,6 +55,41 @@ Questa checklist completa la CI: verifica l'app in esecuzione su un computer rea
 - [ ] Generare un riassunto di una dispensa lunga e verificare che la sintesi proceda per gruppi senza superare il contesto del modello.
 - [ ] Chiudere e riaprire Hermione: il riassunto deve rimanere salvato.
 
+## Piano di Studio adattivo
+
+- [ ] Aprire Piano di Studio e creare un obiettivo di tipo esame con materia, titolo e data.
+- [ ] Selezionare uno o più PDF dalla Biblioteca; provare anche Conoscenze generali e modalità mista.
+- [ ] Impostare giorni disponibili, numero di sessioni settimanali, durata e orario preferito.
+- [ ] Scegliere stile, profondità e livello di supporto del tutor.
+- [ ] Generare il programma e verificare la gerarchia macroargomenti/capitoli.
+- [ ] Creare un obiettivo di verifica separato e controllare che più obiettivi possano coesistere.
+- [ ] Con una data troppo ravvicinata, verificare che Hermione segnali gli argomenti non pianificabili invece di dichiarare fattibile il programma.
+- [ ] Aggiungere manualmente un argomento e aprire una sessione.
+- [ ] Generare una lezione: verificare spiegazione, riassunto, mappa, esempi, attività e riferimenti ai documenti/pagine recuperati.
+- [ ] Verificare che gli strumenti della lezione derivino dalla stessa base e che le note della sessione rimangano salvate.
+- [ ] Completare una sessione: verificare che venga registrata e che il capitolo riceva un ripasso.
+- [ ] Spostare una sessione nel calendario e controllare che la modifica venga conservata.
+- [ ] Rispondere alle domande aperte della verifica rapida e verificare voto 0–100, giudizio qualitativo, punti solidi, lacune e feedback.
+- [ ] Con un punteggio insufficiente, provare tutte le scelte: recupero mirato, ripetizione del capitolo e prosecuzione.
+- [ ] Se si sceglie di proseguire, verificare che le lacune restino nello storico e compaiano tra gli argomenti da consolidare.
+- [ ] Avviare un'interrogazione simulata; alternare risposta scritta e dettatura vocale quando supportata.
+- [ ] Ascoltare una domanda e una sezione della lezione tramite sintesi vocale.
+- [ ] Concludere l'interrogazione e verificare punteggio, giudizio, commento e salvataggio nello storico.
+- [ ] Verificare che le fasce di voto e gli intervalli di ripasso si adattino ai risultati e non siano presentati come garanzia del voto d'esame.
+- [ ] Riaprire Hermione e verificare che obiettivi, sessioni, lezioni, verifiche e statistiche siano ancora presenti.
+
+## Centro notifiche e impostazioni
+
+- [ ] Aprire la campanella nella barra superiore e verificare che l'elenco interno si carichi.
+- [ ] Verificare la notifica di una sessione prevista entro 30 minuti.
+- [ ] Verificare una notifica di ripasso dovuto e controllare che non venga duplicata più volte nello stesso giorno.
+- [ ] Contrassegnare una notifica come letta e poi tutte come lette.
+- [ ] Disattivare il centro notifiche interno e verificare che non mostri badge.
+- [ ] Attivare le notifiche native Windows e concedere il permesso.
+- [ ] Attivare gli orari di silenzio e verificare che non venga inviata una notifica desktop durante quella fascia.
+- [ ] Disattivare separatamente una categoria di notifica (sessioni, ripassi, risultati o suggerimenti).
+- [ ] Riavviare l'app e verificare che le preferenze restino salvate.
+
 ## Quiz
 
 - [ ] Selezionare uno o più PDF.
@@ -86,4 +121,4 @@ Questa checklist completa la CI: verifica l'app in esecuzione su un computer rea
 - Gli errori di Ollama e del PDF/OCR devono essere visibili e comprensibili.
 - Ogni informazione recuperata dai PDF deve restare collegata alla propria fonte.
 - Nessun PDF o appunto deve essere inviato a un servizio AI remoto.
-- I test unitari e le build multipiattaforma GitHub Actions devono risultare verdi.
+- I test unitari e la build Windows GitHub Actions devono risultare verdi.

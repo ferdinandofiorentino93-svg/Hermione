@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   BookOpen, BookOpenCheck, BrainCircuit, FileText, GraduationCap,
-  LayoutDashboard, LibraryBig, Settings2, Sparkles, PanelLeftClose, PanelLeftOpen
+  LayoutDashboard, LibraryBig, Settings2, Sparkles, PanelLeftClose, PanelLeftOpen, CalendarDays
 } from "lucide-react";
 import { isTauri } from "@tauri-apps/api/core";
 import Notes from "./components/Notes";
@@ -9,10 +9,12 @@ import Library from "./components/Library";
 import Tutor from "./components/Tutor";
 import ModelSettings from "./components/ModelSettings";
 import Assessment from "./components/Assessment";
+import StudyPlan from "./components/StudyPlan";
+import Notifications from "./components/Notifications";
 import { getStudyStats } from "./lib/database";
 import { checkOllama, getLocalModels, type LocalModel } from "./lib/ollama";
 
-type View = "home" | "notes" | "library" | "tutor" | "practice" | "exams" | "settings";
+type View = "home" | "notes" | "library" | "tutor" | "studyPlan" | "practice" | "exams" | "settings";
 type Stats = { notes: number; documents: number; quizzes: number };
 
 const nav = [
@@ -20,6 +22,7 @@ const nav = [
   { id: "notes" as const, label: "Appunti", icon: BookOpen, group: "workspace" },
   { id: "library" as const, label: "Biblioteca", icon: LibraryBig, group: "workspace" },
   { id: "tutor" as const, label: "Tutor AI", icon: BrainCircuit, group: "learning" },
+  { id: "studyPlan" as const, label: "Piano di Studio", icon: CalendarDays, group: "learning" },
   { id: "practice" as const, label: "Quiz e allenamento", icon: BookOpenCheck, group: "learning" },
   { id: "exams" as const, label: "Simulatore d'esame", icon: GraduationCap, group: "learning" },
   { id: "settings" as const, label: "Impostazioni AI", icon: Settings2, group: "system" }
@@ -92,7 +95,7 @@ function App() {
         {nav.filter((item) => item.group === "learning").map((item) => <NavItem key={item.id} item={item} active={view === item.id} collapsed={sidebarCollapsed} onClick={() => setView(item.id)} />)}
         <div className="sidebar-spacer" />
         {!sidebarCollapsed && <div className="local-status"><span className={"status-dot " + (ollamaAvailable ? "online" : "offline")} /><div><strong>{ollamaAvailable ? "AI locale collegata" : "AI locale non collegata"}</strong><span>{models.length} modelli installati</span></div></div>}
-        <NavItem item={nav[6]} active={view === "settings"} collapsed={sidebarCollapsed} onClick={() => setView("settings")} />
+        <NavItem item={nav[7]} active={view === "settings"} collapsed={sidebarCollapsed} onClick={() => setView("settings")} />
         {!sidebarCollapsed && <div className="sidebar-footer">Hermione · Versione 0.1.0</div>}
       </aside>
 
@@ -100,6 +103,7 @@ function App() {
         <header className="topbar">
           <div className="breadcrumb"><span>Hermione</span><span className="breadcrumb-separator">/</span><strong>{pageTitle}</strong></div>
           <div className="topbar-right">
+            <Notifications desktop={desktop} onOpenStudyPlan={() => setView("studyPlan")} />
             <span className="privacy-indicator"><span className="status-dot online" /> Elaborazione locale</span>
             <div className="user-avatar">S</div>
           </div>
@@ -110,6 +114,7 @@ function App() {
           {view === "notes" && <Notes models={models} onOpenSettings={() => setView("settings")} />}
           {view === "library" && <Library models={models} onAskTutor={openTutor} onOpenSettings={() => setView("settings")} />}
           {view === "tutor" && <Tutor models={models} documentId={tutorDocumentId} documentName={tutorDocumentName} initialPrompt={tutorPrompt} onOpenSettings={() => setView("settings")} />}
+          {view === "studyPlan" && <StudyPlan models={models} desktop={desktop} onOpenSettings={() => setView("settings")} onNotificationsChanged={() => window.dispatchEvent(new Event("hermione:notifications-changed"))} />}
           {view === "practice" && <Assessment mode="quiz" models={models} onOpenLibrary={() => setView("library")} onOpenSettings={() => setView("settings")} />}
           {view === "exams" && <Assessment mode="exam" models={models} onOpenLibrary={() => setView("library")} onOpenSettings={() => setView("settings")} />}
           {view === "settings" && <ModelSettings available={ollamaAvailable} version={ollamaVersion} models={models} onRefresh={refreshModels} />}
@@ -151,7 +156,8 @@ function Dashboard({ stats, models, ollamaAvailable, onNavigate }: { stats: Stat
         <ModuleCard icon={<BookOpen size={20} />} number="01" title="Prendi appunti" text="Impara a selezionare e organizzare le informazioni con il metodo Cornell." action="Apri il quaderno" onClick={() => onNavigate("notes")} />
         <ModuleCard icon={<LibraryBig size={20} />} number="02" title="Rielabora i documenti" text="Importa i PDF e crea una biblioteca personale consultabile dal tutor." action="Vai alla biblioteca" onClick={() => onNavigate("library")} />
         <ModuleCard icon={<BrainCircuit size={20} />} number="03" title="Comprendi i concetti" text="Fai domande, chiedi esempi e verifica se hai davvero capito." action="Apri il tutor" onClick={() => onNavigate("tutor")} />
-        <ModuleCard icon={<GraduationCap size={20} />} number="04" title="Allenati per l'esame" text="Crea quiz e simulazioni d'esame basati sui PDF e verifica ciò che hai imparato." action="Allenati adesso" onClick={() => onNavigate("practice")} />
+        <ModuleCard icon={<CalendarDays size={20} />} number="04" title="Organizza il tuo studio" text="Crea obiettivi, programma le sessioni e lascia che Hermione adatti ripassi e verifiche." action="Apri il Piano di Studio" onClick={() => onNavigate("studyPlan")} />
+        <ModuleCard icon={<GraduationCap size={20} />} number="05" title="Allenati per l'esame" text="Crea quiz e simulazioni d'esame basati sui PDF e verifica ciò che hai imparato." action="Allenati adesso" onClick={() => onNavigate("practice")} />
       </section>
       <section className="bottom-callout"><div className="callout-icon"><Sparkles size={19} /></div><div><strong>Un consiglio per iniziare</strong><p>Alla fine di una lezione, prova a scrivere tre idee importanti e una domanda a cui non sai ancora rispondere.</p></div><button className="text-button" onClick={() => onNavigate("notes")}>Prova ora <span>→</span></button></section>
     </div>
