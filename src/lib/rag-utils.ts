@@ -10,15 +10,15 @@ export interface ScoredChunk<T extends { content: string }> {
 }
 
 export function chunkDocumentText(text: string, maxChars = 1100, overlapChars = 160): TextChunk[] {
-  const pageParts = text.split(/(?=\\[Pagina\\s+\\d+\\])/i).map((part) => part.trim()).filter(Boolean);
+  const pageParts = text.split(/(?=\[Pagina\s+\d+\])/i).map((part) => part.trim()).filter(Boolean);
   const pages = pageParts.length ? pageParts : [text];
   const chunks: TextChunk[] = [];
   let chunkIndex = 0;
 
   for (const pagePart of pages) {
-    const marker = pagePart.match(/^\\[Pagina\\s+(\\d+)\\]/i);
+    const marker = pagePart.match(/^\[Pagina\s+(\d+)\]/i);
     const pageNumber = marker ? Number(marker[1]) : 1;
-    const body = pagePart.replace(/^\\[Pagina\\s+\\d+\\]\\s*/i, "").trim();
+    const body = pagePart.replace(/^\[Pagina\s+\d+\]\s*/i, "").trim();
     if (!body) continue;
 
     if (body.length <= maxChars) {
@@ -31,7 +31,7 @@ export function chunkDocumentText(text: string, maxChars = 1100, overlapChars = 
       let end = Math.min(start + maxChars, body.length);
       if (end < body.length) {
         const boundary = Math.max(
-          body.lastIndexOf("\\n", end),
+          body.lastIndexOf("\n", end),
           body.lastIndexOf(". ", end),
           body.lastIndexOf("; ", end)
         );
@@ -63,9 +63,9 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 function normalizeWords(text: string): string[] {
   return text.toLocaleLowerCase("it-IT")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .split(/\\s+/)
+    .split(/\s+/)
     .filter((word) => word.length > 2);
 }
 
