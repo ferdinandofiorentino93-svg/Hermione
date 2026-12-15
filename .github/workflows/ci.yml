@@ -47,3 +47,11 @@ jobs:
 
       - name: Build desktop application
         run: npm run tauri build
+
+      - name: Upload desktop installers for manual testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hermione-${{ matrix.platform }}
+          path: src-tauri/target/release/bundle/**
+          if-no-files-found: warn
+          retention-days: 14
