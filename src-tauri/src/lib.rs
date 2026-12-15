@@ -104,10 +104,10 @@ fn get_hardware_profile() -> Result<HardwareProfile, String> {
     .to_string();
     let (gpu_name, gpu_vram_gb) = detect_nvidia_gpu();
 
-    let (recommended_model, recommendation_reason) = if gpu_vram_gb.unwrap_or(0.0) >= 8.0 {
+    let (recommended_model, recommendation_reason) = if gpu_vram_gb.unwrap_or(0.0) >= 10.0 && total_ram_gb >= 16.0 {
         (
             "qwen3.5:9b".to_string(),
-            "La GPU NVIDIA rilevata dispone di almeno 8 GB di VRAM: puoi provare un modello da 9B, verificando comunque l'uso di memoria durante l'esecuzione.".to_string(),
+            "La GPU NVIDIA rilevata dispone di almeno 10 GB di VRAM e il computer ha almeno 16 GB di RAM: puoi provare un modello da 9B, verificando comunque l'uso di memoria durante l'esecuzione.".to_string(),
         )
     } else if gpu_vram_gb.unwrap_or(0.0) >= 5.0 {
         (
