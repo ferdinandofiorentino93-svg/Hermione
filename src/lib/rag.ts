@@ -42,14 +42,17 @@ export async function indexDocumentChunks(
   const canEmbed = await hasEmbeddingModel();
   const batchSize = 12;
   let completed = 0;
+  let embedded = canEmbed;
   for (let offset = 0; offset < chunks.length; offset += batchSize) {
     const batch = chunks.slice(offset, offset + batchSize);
     let vectors: number[][] | null = null;
     if (canEmbed) {
       try {
         vectors = await embedTexts(batch.map((chunk) => chunk.content));
+        if (vectors.length !== batch.length) throw new Error("Numero di vettori non coerente con i blocchi.");
       } catch {
         vectors = null;
+        embedded = false;
       }
     }
 
@@ -73,7 +76,7 @@ export async function indexDocumentChunks(
     onProgress?.(completed, chunks.length);
   }
 
-  return { chunks: chunks.length, embedded: canEmbed };
+  return { chunks: chunks.length, embedded };
 }
 
 export async function retrieveRelevantChunks(
@@ -95,9 +98,7 @@ export async function retrieveRelevantChunks(
     "SELECT c.id, c.document_id, d.name AS document_name, c.page_number, c.chunk_index, c.content, c.embedding, c.embedding_model FROM document_chunks c JOIN documents d ON d.id = c.document_id ORDER BY c.document_id, c.chunk_index"
   );
 
-  const filtered = documentIds.length
-    ? rows.filter((row) => documentIds.includes(row.document_id))
-    : rows;
+  const filtered = documentIds.length ? rows.filter((row) => documentIds.includes(row.document_id)) : rows;
   if (!filtered.length) return [];
 
   let queryVector: number[] | null = null;
@@ -110,7 +111,7 @@ export async function retrieveRelevantChunks(
   }
 
   const candidates = filtered.map((row) => {
-    const base: StoredChunk = {
+    const item: StoredChunk = {
       id: row.id,
       documentId: row.document_id,
       documentName: row.document_name,
@@ -128,7 +129,7 @@ export async function retrieveRelevantChunks(
         score = 0;
       }
     }
-    return { item: base, score };
+    return { item, score };
   });
 
   if (queryVector && candidates.some((item) => item.score > 0)) {
@@ -142,17 +143,25 @@ export async function retrieveRelevantChunks(
 
 export function buildSourceContext(chunks: RetrievedChunk[]): string {
   return chunks.map((chunk) =>
-    "[Fonte: " + chunk.documentName + ", pagina " + chunk.pageNumber + "]\\n" + chunk.content
-  ).join("\\n\\n---\\n\\n");
+    "[Fonte: " + chunk.documentName + ", pagina " + chunk.pageNumber + "]\n" + chunk.content
+  ).join("\n\n---\n\n");
 }
 
-export async function reindexAllDocuments(db: Database, onProgress?: (name: string, completed: number, total: number) => void) {
+export async function reindexAllDocuments(
+  db: Database,
+  onProgress?: (name: string, completed: number, total: number) => void
+) {
   const documents = await db.select<Array<{ id: number; name: string; extracted_text: string }>>(
     "SELECT id, name, extracted_text FROM documents ORDER BY id"
   );
   let indexed = 0;
   for (const document of documents) {
-    const result = await indexDocumentChunks(db, document.id, document.extracted_text, (done, total) => onProgress?.(document.name, done, total));
+    const result = await indexDocumentChunks(
+      db,
+      document.id,
+      document.extracted_text,
+      (done, total) => onProgress?.(document.name, done, total)
+    );
     indexed += result.chunks;
   }
   return { documents: documents.length, chunks: indexed };
