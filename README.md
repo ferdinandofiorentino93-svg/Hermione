@@ -43,7 +43,9 @@ Per eseguire i test di utilità: `npm test`.
 
 ## Modelli AI
 
-Dalle impostazioni dell'app puoi scaricare un modello conversazionale e il modello leggero `nomic-embed-text` per la ricerca semantica. La ricerca lessicale resta disponibile anche senza embeddings. La quantità di RAM/VRAM disponibile influenza velocità e dimensione del modello eseguibile; la selezione automatica dell'hardware è ancora da completare.
+Dalle impostazioni dell'app puoi scaricare un modello conversazionale e il modello leggero `nomic-embed-text` per la ricerca semantica. La ricerca lessicale resta disponibile anche senza embeddings.
+
+Hermione rileva localmente RAM, memoria disponibile, processore e core logici; quando è installato `nvidia-smi`, rileva anche nome e VRAM della prima GPU NVIDIA. Sulla base di questi dati propone un modello iniziale tra 0.8B, 2B, 4B e 9B. Il suggerimento è prudenziale, non una garanzia di velocità o compatibilità: l'utente può scegliere un modello diverso. La VRAM di GPU AMD e Apple non è ancora rilevata direttamente.
 
 ## OCR e connessione Internet
 
@@ -57,7 +59,8 @@ Il download iniziale dei modelli Ollama e dei dati OCR richiede una connessione 
 - La valutazione delle risposte aperte è un feedback didattico automatico, non un voto ufficiale.
 - L'OCR può commettere errori con immagini sfocate, impaginazioni complesse, formule e tabelle.
 - La ricerca semantica dipende dalla qualità del modello di embedding e dei blocchi estratti.
-- Rilevamento automatico RAM/GPU/VRAM, scelta guidata del modello, updater integrato e installer firmati sono da completare.
+- La rilevazione GPU dedicata al momento copre NVIDIA tramite `nvidia-smi`; per AMD/Apple la raccomandazione usa RAM e CPU.
+- Updater integrato e firma degli installer non sono ancora implementati.
 
 ## CI e distribuzione
 

@@ -10,6 +10,14 @@ Questa checklist completa la CI: verifica l'app in esecuzione su un computer rea
 - [ ] Scaricare un modello conversazionale leggero, ad esempio \`qwen3.5:0.8b\` o \`qwen3.5:2b\`.
 - [ ] Verificare che il modello compaia nell'elenco dei modelli installati.
 
+## Profilo hardware e scelta del modello
+
+- [ ] Aprire Impostazioni AI e controllare RAM totale, RAM disponibile, CPU e core logici.
+- [ ] Verificare che il modello consigliato venga selezionato senza avviare automaticamente il download.
+- [ ] Su un PC con NVIDIA e driver installati, verificare che compaiano nome GPU e VRAM.
+- [ ] Su un computer senza NVIDIA, verificare che la GPU risulti non rilevata e che il suggerimento resti disponibile in base a RAM/CPU.
+- [ ] Cambiare manualmente modello e verificare che la scelta manuale prevalga sul suggerimento.
+
 ## Appunti
 
 - [ ] Creare un appunto con titolo, corso, richiami, appunti e sintesi.
