@@ -621,3 +621,7 @@ h1 { font-size: 29px; margin-bottom: 7px; color: #243246; }
   .study-outline-fields label { align-items:flex-start; flex-direction:column; }
   .study-outline-fields label input { width:100%; }
 }
+
+/* Streaming response indicator in the local AI tutor */
+.streaming-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; color: #82918b; font-size: 8.5px; }
+.chat-bubble:has(.streaming-status) { min-width: 180px; }
