@@ -1,7 +1,19 @@
-import { useMemo, useState } from "react";
-import { Cpu, Download, RefreshCw, Search as SearchIcon, ShieldCheck, Trash2, Wifi, WifiOff } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Cpu, Download, RefreshCw, Search as SearchIcon, ShieldCheck, Trash2, Wifi, WifiOff, MemoryStick, Monitor } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import type { LocalModel } from "../lib/ollama";
+
+interface HardwareProfile {
+  os_name: string;
+  cpu_name: string;
+  logical_cores: number;
+  total_ram_gb: number;
+  available_ram_gb: number;
+  gpu_name: string | null;
+  gpu_vram_gb: number | null;
+  recommended_model: string;
+  recommendation_reason: string;
+}
 
 interface Props {
   available: boolean;
@@ -28,8 +40,28 @@ export default function ModelSettings({ available, version, models, onRefresh }:
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [embeddingBusy, setEmbeddingBusy] = useState(false);
+  const [hardware, setHardware] = useState<HardwareProfile | null>(null);
+  const [hardwareBusy, setHardwareBusy] = useState(false);
+  const [hardwareError, setHardwareError] = useState("");
   const installed = useMemo(() => new Set(models.map((model) => model.name)), [models]);
   const embeddingInstalled = installed.has("nomic-embed-text:latest") || [...installed].some((name) => name.startsWith("nomic-embed-text:"));
+
+  async function refreshHardware() {
+    setHardwareBusy(true);
+    setHardwareError("");
+    try {
+      const profile = await invoke<HardwareProfile>("get_hardware_profile");
+      setHardware(profile);
+    } catch (error) {
+      setHardwareError(String(error));
+    } finally {
+      setHardwareBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    void refreshHardware();
+  }, []);
 
   async function handleInstall() {
     setBusy(true);
@@ -79,6 +111,31 @@ export default function ModelSettings({ available, version, models, onRefresh }:
           <p className="page-subtitle">Scegli il modello che il tuo computer può eseguire. I modelli restano sul tuo dispositivo.</p>
         </div>
         <button className="button button-secondary" onClick={() => void onRefresh()}><RefreshCw size={16} /> Controlla</button>
+      </section>
+
+      <section className="panel hardware-card">
+        <div className="section-title-row compact">
+          <div><h2>Analisi del computer</h2><p>Hermione usa questi dati per suggerire un modello iniziale più adatto alle risorse disponibili.</p></div>
+          <button className="button button-secondary small" disabled={hardwareBusy} onClick={() => void refreshHardware()}>{hardwareBusy ? <RefreshCw className="spin" size={14} /> : <RefreshCw size={14} />} Rileva di nuovo</button>
+        </div>
+        {hardwareBusy && !hardware ? <p className="empty-state">Rilevamento di RAM e processore...</p> : hardware ? (
+          <>
+            <div className="hardware-specs">
+              <div><MemoryStick size={17} /><span>RAM totale</span><strong>{hardware.total_ram_gb.toFixed(1)} GB</strong><small>{hardware.available_ram_gb.toFixed(1)} GB disponibili ora</small></div>
+              <div><Cpu size={17} /><span>Processore</span><strong>{hardware.logical_cores} core logici</strong><small>{hardware.cpu_name}</small></div>
+              <div><Monitor size={17} /><span>Scheda grafica</span><strong>{hardware.gpu_name ?? "Non rilevata"}</strong><small>{hardware.gpu_vram_gb === null ? "VRAM non disponibile" : hardware.gpu_vram_gb.toFixed(1) + " GB VRAM NVIDIA"}</small></div>
+            </div>
+            <div className="hardware-recommendation">
+              <div>
+                <span>Modello consigliato per iniziare</span>
+                <strong>{catalog.find((model) => model.tag === hardware.recommended_model)?.name ?? hardware.recommended_model}</strong>
+                <p>{hardware.recommendation_reason}</p>
+              </div>
+              <button className="button button-primary small" onClick={() => setSelected(hardware.recommended_model)}>Seleziona questo modello</button>
+            </div>
+            <p className="fine-print hardware-footnote">Rilevamento GPU dedicato limitato a NVIDIA quando nvidia-smi è disponibile. Per GPU AMD/Apple il suggerimento usa soprattutto RAM e CPU. La velocità effettiva dipende anche dal contesto, dalla quantizzazione e dai programmi aperti.</p>
+          </>
+        ) : <div className="inline-notice">{hardwareError || "Non è stato possibile leggere le caratteristiche del computer."}</div>}
       </section>
 
       <section className={"connection-card " + (available ? "connected" : "disconnected")}>
