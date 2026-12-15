@@ -32,6 +32,11 @@ struct ChatResponse {
     message: ChatMessage,
 }
 
+#[derive(Debug, Deserialize)]
+struct EmbedResponse {
+    embeddings: Vec<Vec<f32>>,
+}
+
 fn ollama_client(timeout: Duration) -> Result<Client, String> {
     Client::builder()
         .timeout(timeout)
@@ -120,7 +125,53 @@ async fn delete_ollama_model(model_name: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn chat_with_ollama(model: String, messages: Vec<ChatMessage>) -> Result<String, String> {
+async fn embed_texts(model_name: String, texts: Vec<String>) -> Result<Vec<Vec<f32>>, String> {
+    let model = model_name.trim();
+    if model.is_empty() || model.len() > 160 {
+        return Err("Nome del modello di embedding non valido.".to_string());
+    }
+    if texts.is_empty() || texts.len() > 32 {
+        return Err("Invia da 1 a 32 testi per ogni richiesta di embedding.".to_string());
+    }
+    if texts.iter().any(|text| text.trim().is_empty() || text.len() > 12000) {
+        return Err("Ogni testo deve contenere da 1 a 12.000 caratteri.".to_string());
+    }
+
+    let client = ollama_client(Duration::from_secs(180))?;
+    let response = client
+        .post(format!("{OLLAMA_URL}/api/embed"))
+        .json(&json!({
+            "model": model,
+            "input": texts,
+            "truncate": false
+        }))
+        .send()
+        .await
+        .map_err(|error| format!("Il modello di embedding non ha risposto: {error}"))?;
+
+    let status = response.status();
+    if !status.is_success() {
+        let body = response.text().await.unwrap_or_default();
+        return Err(format!("Errore durante la creazione degli embedding (HTTP {status}): {body}"));
+    }
+
+    let payload: EmbedResponse = response
+        .json()
+        .await
+        .map_err(|error| format!("Risposta embedding non valida: {error}"))?;
+
+    if payload.embeddings.len() != texts.len() {
+        return Err("Il modello ha restituito un numero inatteso di embedding.".to_string());
+    }
+    Ok(payload.embeddings)
+}
+
+#[tauri::command]
+async fn chat_with_ollama(
+    model: String,
+    messages: Vec<ChatMessage>,
+    json_mode: Option<bool>,
+) -> Result<String, String> {
     if model.trim().is_empty() {
         return Err("Seleziona un modello locale.".to_string());
     }
@@ -129,13 +180,18 @@ async fn chat_with_ollama(model: String, messages: Vec<ChatMessage>) -> Result<S
     }
 
     let client = ollama_client(Duration::from_secs(300))?;
+    let mut request_body = json!({
+        "model": model,
+        "messages": messages,
+        "stream": false
+    });
+    if json_mode.unwrap_or(false) {
+        request_body["format"] = json!("json");
+    }
+
     let response = client
         .post(format!("{OLLAMA_URL}/api/chat"))
-        .json(&json!({
-            "model": model,
-            "messages": messages,
-            "stream": false
-        }))
+        .json(&request_body)
         .send()
         .await
         .map_err(|error| format!("Il modello locale non ha risposto: {error}"))?;
@@ -180,6 +236,24 @@ pub fn run() {
             sql: "CREATE TABLE IF NOT EXISTS quiz_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, score REAL, total_questions INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 5,
+            description: "create_document_chunks_table",
+            sql: "CREATE TABLE IF NOT EXISTS document_chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, page_number INTEGER NOT NULL DEFAULT 1, chunk_index INTEGER NOT NULL, content TEXT NOT NULL, embedding TEXT, embedding_model TEXT, created_at TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_document_chunks_document_id ON document_chunks(document_id);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 6,
+            description: "create_document_summaries_table",
+            sql: "CREATE TABLE IF NOT EXISTS document_summaries (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, model TEXT NOT NULL, summary TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(document_id));",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 7,
+            description: "create_assessment_sessions_table",
+            sql: "CREATE TABLE IF NOT EXISTS assessment_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, title TEXT NOT NULL, questions_json TEXT NOT NULL, answers_json TEXT, results_json TEXT, score REAL, duration_seconds INTEGER, created_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
@@ -193,6 +267,7 @@ pub fn run() {
             list_ollama_models,
             pull_ollama_model,
             delete_ollama_model,
+            embed_texts,
             chat_with_ollama
         ])
         .run(tauri::generate_context!())
