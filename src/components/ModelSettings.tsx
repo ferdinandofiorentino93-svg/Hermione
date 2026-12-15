@@ -142,9 +142,9 @@ export default function ModelSettings({ available, version, models, onRefresh }:
         <div className="connection-icon">{available ? <Wifi size={20} /> : <WifiOff size={20} />}</div>
         <div className="connection-copy">
           <strong>{available ? "Ollama è collegato" : "Ollama non è raggiungibile"}</strong>
-          <span>{available ? "Versione " + (version ?? "rilevata") + " · server locale 127.0.0.1:11434" : "Installa e avvia Ollama per utilizzare il tutor AI."}</span>
+          <span>{available ? "Versione " + (version ?? "rilevata") + " · server locale 127.0.0.1:11434" : "Installa Ollama per Windows. Dopo l'installazione, avvialo e torna qui per premere «Controlla»."}</span>
         </div>
-        {!available && <a className="button button-secondary" href="https://ollama.com/download" target="_blank" rel="noreferrer">Scarica Ollama</a>}
+        {!available && <a className="button button-primary" href="https://ollama.com/download/windows" target="_blank" rel="noreferrer" aria-label="Scarica Ollama per Windows dal sito ufficiale"><Download size={16} /> Scarica Ollama per Windows</a>}
       </section>
 
       <div className="section-title-row">
