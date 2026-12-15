@@ -9,6 +9,7 @@ interface NoteRecord {
   topic: string;
   cues: string;
   notes: string;
+  original_notes: string;
   summary: string;
   reworked_notes: string;
   created_at: string;
@@ -24,6 +25,7 @@ export default function Notes({ models, onOpenSettings }: Props) {
   const [topic, setTopic] = useState("");
   const [cues, setCues] = useState("");
   const [notes, setNotes] = useState("");
+  const [originalNotes, setOriginalNotes] = useState("");
   const [summary, setSummary] = useState("");
   const [reworkedNotes, setReworkedNotes] = useState("");
   const [saved, setSaved] = useState<NoteRecord[]>([]);
@@ -110,8 +112,9 @@ export default function Notes({ models, onOpenSettings }: Props) {
 
   function useReworkedNotes() {
     if (!reworkedNotes.trim()) return;
+    if (!originalNotes.trim()) setOriginalNotes(notes);
     setNotes(reworkedNotes.trim());
-    setMessage("La rielaborazione è stata copiata negli appunti principali. Puoi ancora modificarla prima di salvare.");
+    setMessage("La rielaborazione è ora negli appunti principali. Gli appunti originali resteranno salvati a parte.");
   }
 
   async function saveNote() {
@@ -122,13 +125,14 @@ export default function Notes({ models, onOpenSettings }: Props) {
     try {
       const db = await getDatabase();
       await db.execute(
-        "INSERT INTO notes (title, topic, cues, notes, summary, reworked_notes, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-        [title.trim(), topic.trim(), cues.trim(), notes.trim(), summary.trim(), reworkedNotes.trim(), new Date().toISOString()]
+        "INSERT INTO notes (title, topic, cues, notes, summary, reworked_notes, original_notes, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        [title.trim(), topic.trim(), cues.trim(), notes.trim(), summary.trim(), reworkedNotes.trim(), originalNotes.trim() || notes.trim(), new Date().toISOString()]
       );
       setTitle("");
       setTopic("");
       setCues("");
       setNotes("");
+      setOriginalNotes("");
       setSummary("");
       setReworkedNotes("");
       setMessage("Appunto e rielaborazione salvati sul computer.");
@@ -183,7 +187,7 @@ export default function Notes({ models, onOpenSettings }: Props) {
         <div className="section-title-row compact"><div><h2>Appunti recenti</h2><p>Il tuo archivio personale, conservato sul dispositivo.</p></div><span className="count-pill">{saved.length}</span></div>
         {saved.length === 0 ? <div className="empty-state"><Plus size={18} /><span>Non hai ancora salvato appunti. Inizia dalla scheda qui sopra.</span></div> : (
           <div className="notes-list">
-            {saved.map((note) => <details className="note-item" key={note.id}><summary><div><strong>{note.title}</strong><span>{note.topic || "Senza corso"} · {new Date(note.created_at).toLocaleDateString("it-IT")}</span></div><Check size={16} /></summary><div className="note-preview"><h4>Parole chiave e domande</h4><p>{note.cues || "—"}</p><h4>Appunti originali</h4><p>{note.notes}</p><h4>Sintesi dello studente</h4><p>{note.summary || "—"}</p>{note.reworked_notes && <><h4>Rielaborazione approvata</h4><p>{note.reworked_notes}</p></>}</div></details>)}
+            {saved.map((note) => <details className="note-item" key={note.id}><summary><div><strong>{note.title}</strong><span>{note.topic || "Senza corso"} · {new Date(note.created_at).toLocaleDateString("it-IT")}</span></div><Check size={16} /></summary><div className="note-preview"><h4>Parole chiave e domande</h4><p>{note.cues || "—"}</p><h4>Appunti originali</h4><p>{note.original_notes || note.notes}</p><h4>Appunti principali salvati</h4><p>{note.notes}</p><h4>Sintesi dello studente</h4><p>{note.summary || "—"}</p>{note.reworked_notes && <><h4>Rielaborazione approvata</h4><p>{note.reworked_notes}</p></>}</div></details>)}
           </div>
         )}
       </section>
