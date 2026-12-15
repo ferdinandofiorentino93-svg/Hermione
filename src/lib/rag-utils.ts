@@ -60,6 +60,13 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return dot / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
+export function extractPageHint(query: string): number | null {
+  const match = query.match(/\\b(?:pagina|pag\\.?|p\\.)\\s*(\\d{1,4})\\b/i);
+  if (!match) return null;
+  const page = Number(match[1]);
+  return Number.isSafeInteger(page) && page > 0 ? page : null;
+}
+
 function normalizeWords(text: string): string[] {
   return text.toLocaleLowerCase("it-IT")
     .normalize("NFD")
