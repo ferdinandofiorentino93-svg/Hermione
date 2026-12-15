@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Bot, BookOpen, CornerDownLeft, LoaderCircle, MessageCircle, Sparkles, UserRound } from "lucide-react";
-import { askLocalTutor, type ChatMessage, type LocalModel } from "../lib/ollama";
+import { askLocalTutorStream, type ChatMessage, type LocalModel } from "../lib/ollama";
 import { getDatabase } from "../lib/database";
 import { buildSourceContext, retrieveRelevantChunks } from "../lib/rag";
 
@@ -44,6 +44,7 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
     setMessages(updated);
     setDraft("");
     setBusy(true);
+    let responsePlaceholder = false;
     setRetrievalLabel("Cerco i passaggi pertinenti nei tuoi materiali...");
     try {
       const db = await getDatabase();
@@ -73,19 +74,52 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
         ...message,
         content: index === list.length - 1 ? message.content : message.content.slice(-800)
       }));
-      setRetrievalLabel("Contesto pronto. Ollama sta generando la risposta...");
-      const response = await askLocalTutor(model, [
-        { role: "system", content: systemPrompt },
-        ...history
-      ]);
-      setMessages((current) => [...current, { role: "assistant", content: response }]);
+      setRetrievalLabel("Contesto pronto. La risposta apparirà qui man mano che viene generata...");
+      responsePlaceholder = true;
+      setMessages((current) => [...current, { role: "assistant", content: "" }]);
+      const response = await askLocalTutorStream(
+        model,
+        [
+          { role: "system", content: systemPrompt },
+          ...history
+        ],
+        (chunk) => {
+          setMessages((current) => {
+            const lastIndex = current.length - 1;
+            const lastMessage = current[lastIndex];
+            if (!lastMessage || lastMessage.role !== "assistant") {
+              return [...current, { role: "assistant", content: chunk }];
+            }
+            const next = [...current];
+            next[lastIndex] = { ...lastMessage, content: lastMessage.content + chunk };
+            return next;
+          });
+        }
+      );
+      setMessages((current) => {
+        const lastIndex = current.length - 1;
+        if (lastIndex >= 0 && current[lastIndex].role === "assistant") {
+          const next = [...current];
+          next[lastIndex] = { ...next[lastIndex], content: response };
+          return next;
+        }
+        return [...current, { role: "assistant", content: response }];
+      });
     } catch (error) {
       const detail = String(error);
       const timeout = /timeout|timed out|superato il limite/i.test(detail);
       const message = timeout
         ? "La risposta ha impiegato troppo tempo. Prova il modello più leggero disponibile in Impostazioni AI oppure riduci la domanda a un singolo passaggio."
         : "Non riesco a completare la richiesta. Controlla che Ollama sia avviato e che il modello conversazionale sia installato.\n\nDettaglio: " + detail;
-      setMessages((current) => [...current, { role: "assistant", content: message }]);
+      setMessages((current) => {
+        const lastIndex = current.length - 1;
+        if (responsePlaceholder && lastIndex >= 0 && current[lastIndex].role === "assistant") {
+          const next = [...current];
+          next[lastIndex] = { ...next[lastIndex], content: message };
+          return next;
+        }
+        return [...current, { role: "assistant", content: message }];
+      });
     } finally {
       setBusy(false);
     }
@@ -100,8 +134,26 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
         </div>
         {documentId && <div className="context-banner"><BookOpen size={15} /><span>Stai studiando: <strong>{documentName}</strong> · le risposte recuperano i passaggi più pertinenti del documento.</span></div>}
         <div className="chat-messages">
-          {messages.map((message, index) => <div className={"chat-line " + (message.role === "user" ? "from-user" : "from-assistant")} key={index}><div className={"avatar " + (message.role === "user" ? "user-avatar" : "tutor-avatar")}>{message.role === "user" ? <UserRound size={16} /> : <Bot size={17} />}</div><div className="chat-bubble"><span className="message-author">{message.role === "user" ? "Tu" : "Hermione"}</span><p>{message.content}</p></div></div>)}
-          {busy && <div className="chat-line from-assistant"><div className="avatar tutor-avatar"><Bot size={17} /></div><div className="chat-bubble loading-bubble"><LoaderCircle className="spin" size={17} /> {retrievalLabel || "Sto ragionando sul tuo messaggio..."}</div></div>}
+          {messages.map((message, index) => (
+            <div className={"chat-line " + (message.role === "user" ? "from-user" : "from-assistant")} key={index}>
+              <div className={"avatar " + (message.role === "user" ? "user-avatar" : "tutor-avatar")}>
+                {message.role === "user" ? <UserRound size={16} /> : <Bot size={17} />}
+              </div>
+              <div className="chat-bubble">
+                <span className="message-author">{message.role === "user" ? "Tu" : "Hermione"}</span>
+                <p>{message.content}</p>
+                {busy && index === messages.length - 1 && message.role === "assistant" && (
+                  <small className="streaming-status"><LoaderCircle className="spin" size={12} /> Sto scrivendo...</small>
+                )}
+              </div>
+            </div>
+          ))}
+          {busy && messages[messages.length - 1]?.role !== "assistant" && (
+            <div className="chat-line from-assistant">
+              <div className="avatar tutor-avatar"><Bot size={17} /></div>
+              <div className="chat-bubble loading-bubble"><LoaderCircle className="spin" size={17} /> {retrievalLabel || "Sto ragionando sul tuo messaggio..."}</div>
+            </div>
+          )}
           <div ref={endRef} />
         </div>
         {models.filter((item) => !item.name.startsWith("nomic-embed-text:")).length === 0 ? <div className="no-model-panel"><Sparkles size={20} /><div><strong>Prima installa un modello AI conversazionale</strong><p>Apri le impostazioni per controllare Ollama e scaricare un modello compatibile con il computer.</p><button className="button button-primary small" onClick={onOpenSettings}>Configura AI locale</button></div></div> : (
