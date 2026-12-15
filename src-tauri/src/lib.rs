@@ -239,17 +239,23 @@ pub fn run() {
         Migration {
             version: 5,
             description: "create_document_chunks_table",
-            sql: "CREATE TABLE IF NOT EXISTS document_chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, page_number INTEGER NOT NULL DEFAULT 1, chunk_index INTEGER NOT NULL, content TEXT NOT NULL, embedding TEXT, embedding_model TEXT, created_at TEXT NOT NULL); CREATE INDEX IF NOT EXISTS idx_document_chunks_document_id ON document_chunks(document_id);",
+            sql: "CREATE TABLE IF NOT EXISTS document_chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, page_number INTEGER NOT NULL DEFAULT 1, chunk_index INTEGER NOT NULL, content TEXT NOT NULL, embedding TEXT, embedding_model TEXT, created_at TEXT NOT NULL);",
             kind: MigrationKind::Up,
         },
         Migration {
             version: 6,
+            description: "index_document_chunks_by_document",
+            sql: "CREATE INDEX IF NOT EXISTS idx_document_chunks_document_id ON document_chunks(document_id);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 7,
             description: "create_document_summaries_table",
             sql: "CREATE TABLE IF NOT EXISTS document_summaries (id INTEGER PRIMARY KEY AUTOINCREMENT, document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE, model TEXT NOT NULL, summary TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(document_id));",
             kind: MigrationKind::Up,
         },
         Migration {
-            version: 7,
+            version: 8,
             description: "create_assessment_sessions_table",
             sql: "CREATE TABLE IF NOT EXISTS assessment_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, title TEXT NOT NULL, questions_json TEXT NOT NULL, answers_json TEXT, results_json TEXT, score REAL, duration_seconds INTEGER, created_at TEXT NOT NULL);",
             kind: MigrationKind::Up,
