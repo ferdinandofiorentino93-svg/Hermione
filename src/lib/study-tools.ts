@@ -25,11 +25,11 @@ export async function generateDocumentSummary(
   const document = documents[0];
   if (!document) throw new Error("Documento non trovato.");
 
-  const chunks = chunkDocumentText(document.extracted_text, 6500, 0);
+  const chunks = chunkDocumentText(document.extracted_text, 4200, 0);
   if (!chunks.length) throw new Error("Il documento non contiene testo sufficiente per un riassunto.");
 
   const batches: Array<typeof chunks> = [];
-  for (let i = 0; i < chunks.length; i += 4) batches.push(chunks.slice(i, i + 4));
+  for (let i = 0; i < chunks.length; i += 3) batches.push(chunks.slice(i, i + 3));
 
   const partialSummaries: string[] = [];
   for (let i = 0; i < batches.length; i += 1) {
@@ -48,6 +48,34 @@ export async function generateDocumentSummary(
     onProgress?.(i + 1, batches.length);
   }
 
+  let compactSummaries = partialSummaries;
+  let reductionLevel = 0;
+  while (compactSummaries.length > 4) {
+    const nextLevel: string[] = [];
+    for (let offset = 0; offset < compactSummaries.length; offset += 4) {
+      const group = compactSummaries.slice(offset, offset + 4);
+      if (group.length === 1) {
+        nextLevel.push(group[0]);
+        continue;
+      }
+      const reduced = await askLocalTutor(model, [
+        {
+          role: "system",
+          content: "Sei un assistente didattico. Comprimi le sintesi senza perdere definizioni, relazioni, eccezioni o riferimenti alle pagine. Non aggiungere informazioni nuove. Scrivi in italiano e resta entro circa 450 parole."
+        },
+        {
+          role: "user",
+          content: "Consolida queste sintesi parziali del documento. Mantieni i riferimenti [Pagina N] e rimuovi soltanto ripetizioni.\n\n" + group.map((summary, index) => "## Sintesi " + (index + 1) + "\n" + summary).join("\n\n")
+        }
+      ]);
+      nextLevel.push(reduced);
+    }
+    compactSummaries = nextLevel;
+    reductionLevel += 1;
+    onProgress?.(batches.length + reductionLevel, batches.length + Math.max(1, Math.ceil(Math.log2(partialSummaries.length))));
+    if (reductionLevel > 8) throw new Error("Il documento è troppo lungo per essere sintetizzato in modo affidabile con il modello selezionato.");
+  }
+
   const finalMessages: ChatMessage[] = [
     {
       role: "system",
@@ -55,7 +83,7 @@ export async function generateDocumentSummary(
     },
     {
       role: "user",
-      content: 'Unisci e riorganizza queste sintesi del documento "' + document.name + '". Crea un riassunto finale con: titolo e quadro generale, capitoli/temi principali, concetti chiave, definizioni da conoscere, collegamenti logici, 5 cose da ricordare e 5 domande utili per verificare la comprensione. Segnala esplicitamente le parti che non sono ricostruibili con certezza.\n\n' + partialSummaries.map((summary, index) => "## Parte " + (index + 1) + "\n" + summary).join("\n\n")
+      content: 'Unisci e riorganizza queste sintesi del documento "' + document.name + '". Crea un riassunto finale con: titolo e quadro generale, capitoli/temi principali, concetti chiave, definizioni da conoscere, collegamenti logici, 5 cose da ricordare e 5 domande utili per verificare la comprensione. Segnala esplicitamente le parti che non sono ricostruibili con certezza.\n\n' + compactSummaries.map((summary, index) => "## Parte " + (index + 1) + "\n" + summary).join("\n\n")
     }
   ];
   const summary = await askLocalTutor(model, finalMessages);
