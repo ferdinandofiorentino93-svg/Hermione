@@ -367,6 +367,12 @@ pub fn run() {
             sql: "CREATE TABLE IF NOT EXISTS assessment_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL, title TEXT NOT NULL, questions_json TEXT NOT NULL, answers_json TEXT, results_json TEXT, score REAL, duration_seconds INTEGER, created_at TEXT NOT NULL);",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 9,
+            description: "add_reworked_notes_column",
+            sql: "ALTER TABLE notes ADD COLUMN reworked_notes TEXT NOT NULL DEFAULT '';",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
