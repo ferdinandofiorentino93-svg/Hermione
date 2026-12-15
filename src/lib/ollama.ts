@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 export interface LocalModel {
   name: string;
@@ -25,4 +26,28 @@ export async function installModel(modelName: string): Promise<string> {
 
 export async function askLocalTutor(model: string, messages: ChatMessage[], jsonMode = false): Promise<string> {
   return invoke<string>("chat_with_ollama", { model, messages, jsonMode });
+}
+
+export async function askLocalTutorStream(
+  model: string,
+  messages: ChatMessage[],
+  onChunk: (chunk: string) => void
+): Promise<string> {
+  const requestId = globalThis.crypto?.randomUUID?.()
+    ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const eventName = `hermione:tutor-stream:${requestId}`;
+  const unlisten = await listen<string>(eventName, (event) => {
+    onChunk(event.payload);
+  });
+
+  try {
+    return await invoke<string>("chat_with_ollama_stream", {
+      requestId,
+      model,
+      messages,
+      jsonMode: false
+    });
+  } finally {
+    unlisten();
+  }
 }
