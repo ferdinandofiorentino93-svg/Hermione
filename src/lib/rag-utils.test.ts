@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkDocumentText, cosineSimilarity, lexicalScore, rankLexically } from "./rag-utils";
+import { chunkDocumentText, cosineSimilarity, extractPageHint, lexicalScore, rankLexically } from "./rag-utils";
 
 describe("RAG utilities", () => {
   it("splits text into chunks while preserving source page numbers", () => {
@@ -13,6 +13,12 @@ describe("RAG utilities", () => {
 
   it("does not produce chunks for empty pages", () => {
     expect(chunkDocumentText("[Pagina 1]\n\n[Pagina 2]\n   ")).toEqual([]);
+  });
+
+  it("recognizes an explicitly requested page number", () => {
+    expect(extractPageHint("Spiegami il passaggio a pagina 283")).toBe(283);
+    expect(extractPageHint("Confronta pag. 12 con il capitolo")).toBe(12);
+    expect(extractPageHint("Spiegami il capitolo")).toBeNull();
   });
 
   it("computes cosine similarity and rejects mismatched vectors", () => {
