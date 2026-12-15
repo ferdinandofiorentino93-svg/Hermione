@@ -85,6 +85,36 @@ describe("assessment utilities", () => {
     expect(() => normalizeAssessment(tooManyAnswers, new Set([1]))).toThrow();
   });
 
+  it("requires the explicit TRUE and FALSE values for true-false questions", () => {
+    const invalid = {
+      questions: [{
+        id: "q1",
+        type: "true_false",
+        prompt: "La fotosintesi avviene nei cloroplasti.",
+        options: [
+          { id: "A", label: "Vero" },
+          { id: "B", label: "Falso" }
+        ],
+        correctAnswers: ["A"]
+      }]
+    };
+    expect(() => normalizeAssessment(invalid, new Set([1]))).toThrow();
+
+    const valid = {
+      questions: [{
+        id: "q2",
+        type: "true_false",
+        prompt: "La fotosintesi avviene nei cloroplasti.",
+        options: [
+          { id: "TRUE", label: "Vero" },
+          { id: "FALSE", label: "Falso" }
+        ],
+        correctAnswers: ["TRUE"]
+      }]
+    };
+    expect(normalizeAssessment(valid, new Set([1])).questions).toHaveLength(1);
+  });
+
   it("validates open questions only when a model answer exists", () => {
     const result = normalizeAssessment({
       questions: [{
