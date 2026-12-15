@@ -3,7 +3,7 @@ import { chunkDocumentText, cosineSimilarity, lexicalScore, rankLexically } from
 
 describe("RAG utilities", () => {
   it("splits text into chunks while preserving source page numbers", () => {
-    const input = "[Pagina 2]\\n" + "Biodiversità e habitat. ".repeat(120) + "\\n[Pagina 3]\\nIl campionamento misura la ricchezza specifica.";
+    const input = "[Pagina 2]\n" + "Biodiversità e habitat. ".repeat(120) + "\n[Pagina 3]\nIl campionamento misura la ricchezza specifica.";
     const chunks = chunkDocumentText(input, 180, 30);
     expect(chunks.length).toBeGreaterThan(2);
     expect(chunks.every((chunk) => chunk.content.length <= 181)).toBe(true);
@@ -12,7 +12,7 @@ describe("RAG utilities", () => {
   });
 
   it("does not produce chunks for empty pages", () => {
-    expect(chunkDocumentText("[Pagina 1]\\n\\n[Pagina 2]\\n   ")).toEqual([]);
+    expect(chunkDocumentText("[Pagina 1]\n\n[Pagina 2]\n   ")).toEqual([]);
   });
 
   it("computes cosine similarity and rejects mismatched vectors", () => {
