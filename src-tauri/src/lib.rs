@@ -1,7 +1,9 @@
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::process::Command;
 use std::time::Duration;
+use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 const OLLAMA_URL: &str = "http://127.0.0.1:11434";
@@ -35,6 +37,111 @@ struct ChatResponse {
 #[derive(Debug, Deserialize)]
 struct EmbedResponse {
     embeddings: Vec<Vec<f32>>,
+}
+
+#[derive(Debug, Serialize)]
+struct HardwareProfile {
+    os_name: String,
+    cpu_name: String,
+    logical_cores: usize,
+    total_ram_gb: f64,
+    available_ram_gb: f64,
+    gpu_name: Option<String>,
+    gpu_vram_gb: Option<f64>,
+    recommended_model: String,
+    recommendation_reason: String,
+}
+
+fn detect_nvidia_gpu() -> (Option<String>, Option<f64>) {
+    let output = match Command::new("nvidia-smi")
+        .args([
+            "--query-gpu=name,memory.total",
+            "--format=csv,noheader,nounits",
+        ])
+        .output()
+    {
+        Ok(output) if output.status.success() => output,
+        _ => return (None, None),
+    };
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let Some(line) = stdout.lines().next() else {
+        return (None, None);
+    };
+    let Some((name, memory)) = line.rsplit_once(',') else {
+        return (None, None);
+    };
+    let Ok(memory_mib) = memory.trim().parse::<f64>() else {
+        return (None, None);
+    };
+
+    (Some(name.trim().to_string()), Some((memory_mib / 1024.0 * 10.0).round() / 10.0))
+}
+
+#[tauri::command]
+fn get_hardware_profile() -> Result<HardwareProfile, String> {
+    let refresh = RefreshKind::nothing()
+        .with_cpu(CpuRefreshKind::everything())
+        .with_memory(MemoryRefreshKind::everything());
+    let system = System::new_with_specifics(refresh)
+        .map_err(|error| format!("Impossibile rilevare le risorse del computer: {error}"))?;
+
+    let total_ram_gb = system.total_memory() as f64 / 1024_f64.powi(3);
+    let available_ram_gb = system.available_memory() as f64 / 1024_f64.powi(3);
+    let logical_cores = system.cpus().len();
+    let cpu_name = system
+        .cpus()
+        .first()
+        .map(|cpu| cpu.brand().trim().to_string())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "CPU non identificata".to_string());
+    let os_name = match std::env::consts::OS {
+        "windows" => "Windows",
+        "macos" => "macOS",
+        "linux" => "Linux",
+        other => other,
+    }
+    .to_string();
+    let (gpu_name, gpu_vram_gb) = detect_nvidia_gpu();
+
+    let (recommended_model, recommendation_reason) = if gpu_vram_gb.unwrap_or(0.0) >= 8.0 {
+        (
+            "qwen3.5:9b".to_string(),
+            "La GPU NVIDIA rilevata dispone di almeno 8 GB di VRAM: puoi provare un modello da 9B, verificando comunque l'uso di memoria durante l'esecuzione.".to_string(),
+        )
+    } else if gpu_vram_gb.unwrap_or(0.0) >= 5.0 {
+        (
+            "qwen3.5:4b".to_string(),
+            "La GPU NVIDIA rilevata ha una dotazione intermedia di VRAM: un modello da 4B è un punto di partenza più prudente.".to_string(),
+        )
+    } else if total_ram_gb >= 32.0 && logical_cores >= 8 {
+        (
+            "qwen3.5:4b".to_string(),
+            "RAM e numero di core consentono di provare un modello da 4B anche senza una GPU NVIDIA rilevata; su CPU la generazione può essere più lenta.".to_string(),
+        )
+    } else if total_ram_gb >= 12.0 && available_ram_gb >= 5.0 {
+        (
+            "qwen3.5:2b".to_string(),
+            "La RAM disponibile suggerisce di iniziare da un modello da 2B, più leggero e adatto a una prima prova locale.".to_string(),
+        )
+    } else {
+        (
+            "qwen3.5:0.8b".to_string(),
+            "Per contenere l'uso di memoria, il modello da 0.8B è il punto di partenza più prudente. La qualità delle risposte può essere più limitata.".to_string(),
+        )
+    };
+
+    Ok(HardwareProfile {
+        os_name,
+        cpu_name,
+        logical_cores,
+        total_ram_gb: (total_ram_gb * 10.0).round() / 10.0,
+        available_ram_gb: (available_ram_gb * 10.0).round() / 10.0,
+        gpu_name,
+        gpu_vram_gb,
+        recommended_model,
+        recommendation_reason,
+    })
 }
 
 fn ollama_client(timeout: Duration) -> Result<Client, String> {
@@ -269,6 +376,7 @@ pub fn run() {
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            get_hardware_profile,
             ollama_status,
             list_ollama_models,
             pull_ollama_model,
