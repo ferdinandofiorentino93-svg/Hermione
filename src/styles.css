@@ -376,3 +376,17 @@ h1 { font-size: 29px; margin-bottom: 7px; color: #243246; }
   .hardware-specs { grid-template-columns:1fr; }
   .hardware-recommendation { align-items:flex-start; flex-direction:column; }
 }
+
+.notes-editor-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.reworked-notes { margin-top:20px; padding:16px; border:1px solid #e3ebe7; border-radius:10px; background:#fbfdfc; }
+.reworked-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:11px; }
+.reworked-heading > div { display:flex; align-items:center; gap:8px; color:#638a7f; }
+.reworked-heading strong { color:#435f56; font-size:11px; }
+.reworked-notes textarea { width:100%; min-height:220px; border:1px solid #e2e8e5; border-radius:8px; padding:13px; resize:vertical; outline:0; color:#526274; background:#fff; font:10.5px/1.7 'DM Sans',sans-serif; white-space:pre-wrap; }
+.reworked-notes textarea:focus { border-color:#8fb4aa; box-shadow:0 0 0 3px #8fb4aa1c; }
+.reworked-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-top:10px; }
+@media (max-width: 850px) {
+  .notes-editor-actions { width:100%; justify-content:flex-start; }
+  .reworked-footer { align-items:flex-start; flex-direction:column; }
+  .reworked-heading { align-items:flex-start; flex-direction:column; }
+}
