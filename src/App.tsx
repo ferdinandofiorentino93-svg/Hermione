@@ -8,7 +8,7 @@ import Notes from "./components/Notes";
 import Library from "./components/Library";
 import Tutor from "./components/Tutor";
 import ModelSettings from "./components/ModelSettings";
-import ComingSoon from "./components/ComingSoon";
+import Assessment from "./components/Assessment";
 import { getStudyStats } from "./lib/database";
 import { checkOllama, getLocalModels, type LocalModel } from "./lib/ollama";
 
@@ -110,8 +110,8 @@ function App() {
           {view === "notes" && <Notes />}
           {view === "library" && <Library models={models} onAskTutor={openTutor} onOpenSettings={() => setView("settings")} />}
           {view === "tutor" && <Tutor models={models} documentId={tutorDocumentId} documentName={tutorDocumentName} initialPrompt={tutorPrompt} onOpenSettings={() => setView("settings")} />}
-          {view === "practice" && <ComingSoon kind="practice" />}
-          {view === "exams" && <ComingSoon kind="exams" />}
+          {view === "practice" && <Assessment mode="quiz" models={models} onOpenLibrary={() => setView("library")} onOpenSettings={() => setView("settings")} />}
+          {view === "exams" && <Assessment mode="exam" models={models} onOpenLibrary={() => setView("library")} onOpenSettings={() => setView("settings")} />}
           {view === "settings" && <ModelSettings available={ollamaAvailable} version={ollamaVersion} models={models} onRefresh={refreshModels} />}
         </div>
       </main>
