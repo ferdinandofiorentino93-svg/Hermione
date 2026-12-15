@@ -67,6 +67,12 @@ export default function Assessment({ mode, models, onOpenLibrary, onOpenSettings
     return () => window.clearInterval(timer);
   }, [active, mode, results]);
 
+  useEffect(() => {
+    if (mode === "exam" && active && remaining === 0 && !results && !submitting) {
+      void submit(true);
+    }
+  }, [active, mode, remaining, results, submitting]);
+
   function toggleDoc(id: number) {
     setSelectedDocs((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
   }
@@ -134,10 +140,10 @@ export default function Assessment({ mode, models, onOpenLibrary, onOpenSettings
     });
   }
 
-  async function submit() {
+  async function submit(timeExpired = false) {
     if (!active || results || submitting) return;
     setSubmitting(true);
-    setMessage("Correggo la prova e valuto le risposte aperte...");
+    setMessage(timeExpired ? "Tempo scaduto. Consegno e correggo la prova..." : "Correggo la prova e valuto le risposte aperte...");
     try {
       const evaluated: QuestionResult[] = [];
       const openQuestions: AssessmentQuestion[] = [];
@@ -202,7 +208,7 @@ export default function Assessment({ mode, models, onOpenLibrary, onOpenSettings
       );
       setResults(orderedResults);
       setScore(finalScore);
-      setMessage("Correzione completata e risultato salvato sul computer.");
+      setMessage(timeExpired ? "Tempo scaduto: la prova è stata consegnata e corretta automaticamente." : "Correzione completata e risultato salvato sul computer.");
     } catch (error) {
       setMessage("Correzione non riuscita: " + String(error));
     } finally {
@@ -283,7 +289,7 @@ export default function Assessment({ mode, models, onOpenLibrary, onOpenSettings
           </article>;
         })}
 
-        {!results ? <div className="assessment-submit panel"><div><strong>{timedOut ? "Tempo terminato" : "Quando hai finito, consegna la prova"}</strong><p>{answeredCount} risposte su {active.questions.length}. Le domande aperte vengono valutate dal tutor.</p></div><button className="button button-primary" disabled={submitting} onClick={() => void submit()}>{submitting ? <LoaderCircle className="spin" size={16} /> : <GraduationCap size={16} />} {submitting ? "Correzione..." : "Consegna e correggi"}</button></div> :
+        {!results ? <div className="assessment-submit panel"><div><strong>{timedOut ? "Tempo terminato" : "Quando hai finito, consegna la prova"}</strong><p>{answeredCount} risposte su {active.questions.length}. Le domande aperte vengono valutate dal tutor.</p></div><button className="button button-primary" disabled={submitting} onClick={() => void submit(timedOut)}>{submitting ? <LoaderCircle className="spin" size={16} /> : <GraduationCap size={16} />} {submitting ? "Correzione..." : "Consegna e correggi"}</button></div> :
           <div className="panel assessment-result"><div className="result-symbol"><Target size={23} /></div><p className="eyebrow">RISULTATO DELLA PROVA</p><div className="result-score">{score?.toFixed(0)}<span>/100</span></div><h2>{(score ?? 0) >= 85 ? "Ottimo lavoro" : (score ?? 0) >= 60 ? "Buona base, continua così" : "È il momento di consolidare"}</h2><p>Il punteggio combina le risposte oggettive e la valutazione ragionata delle domande aperte.</p><div className="result-actions"><button className="button button-primary" onClick={reset}><RefreshCw size={15} /> Crea un'altra prova</button><button className="button button-secondary" onClick={onOpenLibrary}>Rivedi i materiali</button></div></div>}
       </section>}
 
