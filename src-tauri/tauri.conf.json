@@ -29,6 +29,13 @@
     "targets": "all",
     "category": "Education",
     "shortDescription": "Un ambiente di apprendimento assistito da AI locale",
-    "longDescription": "Hermione aiuta gli studenti a prendere appunti con metodo, comprendere documenti, fare domande e allenarsi allo studio."
+    "longDescription": "Hermione aiuta gli studenti a prendere appunti con metodo, comprendere documenti, fare domande e allenarsi allo studio.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
   }
 }
