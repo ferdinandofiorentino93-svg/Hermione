@@ -12,8 +12,14 @@ interface Props {
   onOpenSettings: () => void;
 }
 
+function getDefaultTutorModel(models: LocalModel[]): string {
+  return models
+    .filter((item) => !item.name.startsWith("nomic-embed-text:"))
+    .sort((a, b) => (a.size || Number.MAX_SAFE_INTEGER) - (b.size || Number.MAX_SAFE_INTEGER))[0]?.name ?? "";
+}
+
 export default function Tutor({ models, documentId, documentName, initialPrompt, onOpenSettings }: Props) {
-  const [model, setModel] = useState(models.find((item) => !item.name.startsWith("nomic-embed-text:"))?.name ?? "");
+  const [model, setModel] = useState(() => getDefaultTutorModel(models));
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: "assistant", content: "Ciao! Sono il tuo tutor di studio. Non sono qui per fare i compiti al posto tuo: ti aiuto a comprendere, ragionare e verificare quello che hai imparato. Puoi chiedermi una spiegazione, un esempio oppure provare a spiegarmi un concetto con parole tue." }
   ]);
@@ -23,8 +29,9 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const generative = models.find((item) => !item.name.startsWith("nomic-embed-text:"));
-    if (generative && (!model || model.startsWith("nomic-embed-text:"))) setModel(generative.name);
+    const generative = getDefaultTutorModel(models);
+    const modelIsInstalled = models.some((item) => item.name === model && !item.name.startsWith("nomic-embed-text:"));
+    if (generative && !modelIsInstalled) setModel(generative);
   }, [models, model]);
   useEffect(() => { if (initialPrompt) setDraft(initialPrompt); }, [initialPrompt]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
@@ -40,31 +47,45 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
     setRetrievalLabel("Cerco i passaggi pertinenti nei tuoi materiali...");
     try {
       const db = await getDatabase();
-      const relevant = await retrieveRelevantChunks(db, text, documentId ? [documentId] : [], 8);
-      const sourceContext = buildSourceContext(relevant);
+      // Only a few high-relevance passages are sent to the model.
+      const relevant = await retrieveRelevantChunks(db, text, documentId ? [documentId] : [], 4);
+      const sourceContext = buildSourceContext(relevant, 4, 850);
       setRetrievalLabel(relevant.length
-        ? relevant.length + " passaggi recuperati da " + new Set(relevant.map((chunk) => chunk.documentId)).size + " documenti"
-        : "Nessun passaggio trovato nell'archivio; risposta basata su conoscenze generali");
+        ? relevant.length + " passaggi pertinenti trovati. Preparo una risposta sintetica..."
+        : "Nessun passaggio trovato. Preparo una risposta basata su conoscenze generali...");
 
       const systemPrompt = [
-        "Sei Hermione, un tutor didattico che insegna a studiare in modo attivo.",
-        "Spiega in italiano chiaro e progressivo. Definisci i termini tecnici, usa esempi e analogie quando utili.",
-        "Non sostituirti allo studente: fai domande di controllo, proponi indizi graduali e incoraggia la rielaborazione personale.",
-        "Quando usi i materiali recuperati, cita sempre il documento e la pagina nel formato [Documento, p. N]. Non inventare pagine o citazioni.",
-        "Distingui chiaramente le informazioni provenienti dai documenti dalle conoscenze generali. Se le fonti non bastano o sono in conflitto, dichiaralo.",
+        "Sei Hermione, un tutor didattico per lo studio universitario.",
+        "Rispondi in italiano, in modo diretto, chiaro e didattico. Apri subito con la risposta, senza lunghi preamboli.",
+        "Di norma non superare 180 parole. Usa pochi punti solo quando rendono la spiegazione più chiara; approfondisci se lo studente lo chiede.",
+        "Usa soprattutto i passaggi recuperati. Non riassumere l'intero documento se la domanda riguarda un singolo concetto.",
+        "Se lo studente cita una pagina, parti da quella pagina e collegala agli altri passaggi pertinenti recuperati.",
+        "Quando usi i materiali, cita il documento e la pagina nel formato [Documento, p. N]. Non inventare pagine o citazioni.",
+        "Distingui i contenuti delle fonti dalle conoscenze generali. Se le fonti non bastano, dillo chiaramente.",
+        "Non aggiungere domande finali o esercizi non richiesti.",
         sourceContext
-          ? "PASSAGGI RECUPERATI DALL'ARCHIVIO LOCALE:\\n\\n" + sourceContext
+          ? "PASSAGGI RECUPERATI DALL'ARCHIVIO LOCALE:\n\n" + sourceContext
           : "Nessun passaggio pertinente è stato recuperato dall'archivio. Rispondi usando conoscenze generali e chiarisci che non stai citando un documento specifico."
-      ].join("\\n\\n");
+      ].join("\n\n");
 
-      const history = updated.slice(-24);
+      // Keep at most three recent turns and trim older text; the newest question stays intact.
+      const history = updated.slice(-6).map((message, index, list) => ({
+        ...message,
+        content: index === list.length - 1 ? message.content : message.content.slice(-800)
+      }));
+      setRetrievalLabel("Contesto pronto. Ollama sta generando la risposta...");
       const response = await askLocalTutor(model, [
         { role: "system", content: systemPrompt },
         ...history
       ]);
       setMessages((current) => [...current, { role: "assistant", content: response }]);
     } catch (error) {
-      setMessages((current) => [...current, { role: "assistant", content: "Non riesco a completare la richiesta. Controlla che Ollama sia avviato, che il modello conversazionale sia installato e che il database sia disponibile.\\n\\nDettaglio: " + String(error) }]);
+      const detail = String(error);
+      const timeout = /timeout|timed out|superato il limite/i.test(detail);
+      const message = timeout
+        ? "La risposta ha impiegato troppo tempo. Prova il modello più leggero disponibile in Impostazioni AI oppure riduci la domanda a un singolo passaggio."
+        : "Non riesco a completare la richiesta. Controlla che Ollama sia avviato e che il modello conversazionale sia installato.\\n\\nDettaglio: " + detail;
+      setMessages((current) => [...current, { role: "assistant", content: message }]);
     } finally {
       setBusy(false);
     }
