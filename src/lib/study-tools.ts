@@ -9,7 +9,7 @@ interface DocumentRow {
 }
 
 function sourcePages(chunks: Array<{ pageNumber: number; content: string }>) {
-  return chunks.map((chunk) => "[Pagina " + chunk.pageNumber + "]\\n" + chunk.content).join("\\n\\n");
+  return chunks.map((chunk) => "[Pagina " + chunk.pageNumber + "]\n" + chunk.content).join("\n\n");
 }
 
 export async function generateDocumentSummary(
@@ -41,7 +41,7 @@ export async function generateDocumentSummary(
       },
       {
         role: "user",
-        content: "Rielabora questa parte del documento "" + document.name + "". Produci: 1) sintesi ragionata; 2) concetti e definizioni fondamentali; 3) esempi e collegamenti presenti; 4) possibili punti da approfondire. Non trasformare supposizioni in fatti. Indica le pagine di ogni informazione importante.\\n\\n" + source
+        content: 'Rielabora questa parte del documento "' + document.name + '". Produci: 1) sintesi ragionata; 2) concetti e definizioni fondamentali; 3) esempi e collegamenti presenti; 4) possibili punti da approfondire. Non trasformare supposizioni in fatti. Indica le pagine di ogni informazione importante.\n\n' + source
       }
     ];
     partialSummaries.push(await askLocalTutor(model, messages));
@@ -55,7 +55,7 @@ export async function generateDocumentSummary(
     },
     {
       role: "user",
-      content: "Unisci e riorganizza queste sintesi del documento "" + document.name + "". Crea un riassunto finale con: titolo e quadro generale, capitoli/temi principali, concetti chiave, definizioni da conoscere, collegamenti logici, 5 cose da ricordare e 5 domande utili per verificare la comprensione. Segnala esplicitamente le parti che non sono ricostruibili con certezza.\\n\\n" + partialSummaries.map((summary, index) => "## Parte " + (index + 1) + "\\n" + summary).join("\\n\\n")
+      content: 'Unisci e riorganizza queste sintesi del documento "' + document.name + '". Crea un riassunto finale con: titolo e quadro generale, capitoli/temi principali, concetti chiave, definizioni da conoscere, collegamenti logici, 5 cose da ricordare e 5 domande utili per verificare la comprensione. Segnala esplicitamente le parti che non sono ricostruibili con certezza.\n\n' + partialSummaries.map((summary, index) => "## Parte " + (index + 1) + "\n" + summary).join("\n\n")
     }
   ];
   const summary = await askLocalTutor(model, finalMessages);
