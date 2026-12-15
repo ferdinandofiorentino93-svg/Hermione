@@ -158,38 +158,26 @@ pub fn run() {
     let migrations = vec![
         Migration {
             version: 1,
-            description: "create_local_study_tables",
-            sql: "
-                CREATE TABLE IF NOT EXISTS notes (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    title TEXT NOT NULL,
-                    topic TEXT NOT NULL DEFAULT '',
-                    cues TEXT NOT NULL DEFAULT '',
-                    notes TEXT NOT NULL,
-                    summary TEXT NOT NULL DEFAULT '',
-                    created_at TEXT NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS documents (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT NOT NULL,
-                    page_count INTEGER NOT NULL DEFAULT 0,
-                    extracted_text TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS chat_messages (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    role TEXT NOT NULL,
-                    content TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS quiz_attempts (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    title TEXT NOT NULL,
-                    score REAL,
-                    total_questions INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL
-                );
-            ",
+            description: "create_notes_table",
+            sql: "CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, topic TEXT NOT NULL DEFAULT '', cues TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "create_documents_table",
+            sql: "CREATE TABLE IF NOT EXISTS documents (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, page_count INTEGER NOT NULL DEFAULT 0, extracted_text TEXT NOT NULL, created_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 3,
+            description: "create_chat_messages_table",
+            sql: "CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL);",
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 4,
+            description: "create_quiz_attempts_table",
+            sql: "CREATE TABLE IF NOT EXISTS quiz_attempts (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, score REAL, total_questions INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL);",
             kind: MigrationKind::Up,
         },
     ];
