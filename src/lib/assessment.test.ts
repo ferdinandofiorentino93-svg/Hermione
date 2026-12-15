@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatTime,
+  normalizeAssessment,
+  parseAssistantJson,
+  sameAnswers
+} from "./assessment";
+
+describe("assessment utilities", () => {
+  it("parses JSON responses wrapped in a Markdown fence", () => {
+    const fence = String.fromCharCode(96).repeat(3);
+    const raw = fence + "json\n{\"title\":\"Test\",\"questions\":[]}\n" + fence;
+    expect(parseAssistantJson(raw)).toEqual({ title: "Test", questions: [] });
+  });
+
+  it("validates a single-choice question and keeps only allowed source pages", () => {
+    const result = normalizeAssessment({
+      title: "Ecologia",
+      questions: [{
+        id: "q1",
+        type: "single_choice",
+        prompt: "Che cos'è una nicchia ecologica?",
+        options: [
+          { id: "A", label: "Il ruolo di una specie nell'ecosistema" },
+          { id: "B", label: "La sola area geografica occupata" },
+          { id: "C", label: "La dimensione di una popolazione" },
+          { id: "D", label: "Una relazione esclusivamente trofica" }
+        ],
+        correctAnswers: ["A"],
+        expectedAnswer: "",
+        rubric: [],
+        explanation: "La nicchia descrive il ruolo e le condizioni di vita della specie.",
+        sourcePages: [3, 99]
+      }]
+    }, new Set([3, 4]));
+
+    expect(result.questions).toHaveLength(1);
+    expect(result.questions[0].correctAnswers).toEqual(["A"]);
+    expect(result.questions[0].sourcePages).toEqual([3]);
+  });
+
+  it("rejects malformed closed questions instead of grading them", () => {
+    expect(() => normalizeAssessment({
+      title: "Invalid",
+      questions: [{
+        id: "q1",
+        type: "single_choice",
+        prompt: "Domanda non valida",
+        options: [{ id: "A", label: "A" }],
+        correctAnswers: ["A"]
+      }]
+    }, new Set([1]))).toThrow(/non è stato possibile validare/i);
+  });
+
+  it("validates open questions only when a model answer exists", () => {
+    const result = normalizeAssessment({
+      questions: [{
+        id: "q1",
+        type: "open",
+        prompt: "Spiega il processo.",
+        options: [],
+        correctAnswers: [],
+        expectedAnswer: "Risposta di riferimento",
+        rubric: ["Descrive i passaggi"],
+        explanation: "",
+        sourcePages: [2]
+      }]
+    }, new Set([2]));
+    expect(result.questions[0].type).toBe("open");
+    expect(result.questions[0].rubric).toEqual(["Descrive i passaggi"]);
+  });
+
+  it("compares multi-select answers independently of selection order", () => {
+    expect(sameAnswers(["B", "A"], ["A", "B"])).toBe(true);
+    expect(sameAnswers(["A"], ["A", "B"])).toBe(false);
+  });
+
+  it("formats exam timer consistently", () => {
+    expect(formatTime(0)).toBe("00:00");
+    expect(formatTime(125)).toBe("02:05");
+  });
+});
