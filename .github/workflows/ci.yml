@@ -39,5 +39,11 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Generate application icons
+        run: npm run icons
+
+      - name: Run frontend and utility tests
+        run: npm test
+
       - name: Build desktop application
         run: npm run tauri build
