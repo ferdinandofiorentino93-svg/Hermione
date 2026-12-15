@@ -35,6 +35,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Generate application icons
+        run: npm run icons
+
       - name: Build and attach installers to GitHub Release
         uses: tauri-apps/tauri-action@v0
         env:
