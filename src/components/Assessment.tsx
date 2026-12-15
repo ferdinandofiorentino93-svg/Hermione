@@ -183,7 +183,8 @@ export default function Assessment({ mode, models, onOpenLibrary, onOpenSettings
           const parsed = parseAssistantJson(raw) as { evaluations?: Array<{ id: string; score: number; feedback: string }> };
           for (const question of openQuestions) {
             const item = parsed.evaluations?.find((entry) => entry.id === question.id);
-            const value = Math.max(0, Math.min(100, Number(item?.score ?? 0)));
+            const rawScore = Number(item?.score ?? 0);
+            const value = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, rawScore)) : 0;
             evaluated.push({ questionId: question.id, score: value, feedback: typeof item?.feedback === "string" ? item.feedback : "La valutazione automatica non ha prodotto un commento.", correct: value >= 60 });
           }
         } catch (error) {
@@ -240,7 +241,7 @@ export default function Assessment({ mode, models, onOpenLibrary, onOpenSettings
           <h1>{mode === "quiz" ? "Quiz e allenamento" : "Simulatore d'esame"}</h1>
           <p className="page-subtitle">{mode === "quiz" ? "Allenati sui tuoi materiali e capisci perché una risposta è corretta o sbagliata." : "Crea una prova personalizzata, con tempo e domande ispirate ai documenti selezionati."}</p>
         </div>
-        {active && <button className="button button-secondary" onClick={reset}>Esci dalla prova</button>}
+        {active && <button className="button button-secondary" disabled={submitting} onClick={reset}>Esci dalla prova</button>}
       </section>
 
       {!active && <form className="panel assessment-config" onSubmit={(event) => void generate(event)}>
