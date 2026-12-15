@@ -52,6 +52,39 @@ describe("assessment utilities", () => {
     }, new Set([1]))).toThrow(/non è stato possibile validare/i);
   });
 
+  it("rejects duplicated option IDs and more than three keyed answers", () => {
+    const duplicated = {
+      questions: [{
+        id: "q1",
+        type: "single_choice",
+        prompt: "Domanda con ID duplicati",
+        options: [
+          { id: "A", label: "Prima" },
+          { id: "A", label: "Seconda" },
+          { id: "C", label: "Terza" }
+        ],
+        correctAnswers: ["A"]
+      }]
+    };
+    expect(() => normalizeAssessment(duplicated, new Set([1]))).toThrow();
+
+    const tooManyAnswers = {
+      questions: [{
+        id: "q2",
+        type: "multiple_choice",
+        prompt: "Domanda con troppe risposte",
+        options: [
+          { id: "A", label: "Uno" },
+          { id: "B", label: "Due" },
+          { id: "C", label: "Tre" },
+          { id: "D", label: "Quattro" }
+        ],
+        correctAnswers: ["A", "B", "C", "D"]
+      }]
+    };
+    expect(() => normalizeAssessment(tooManyAnswers, new Set([1]))).toThrow();
+  });
+
   it("validates open questions only when a model answer exists", () => {
     const result = normalizeAssessment({
       questions: [{
