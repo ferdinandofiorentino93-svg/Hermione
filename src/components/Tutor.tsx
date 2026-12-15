@@ -84,7 +84,7 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
       const timeout = /timeout|timed out|superato il limite/i.test(detail);
       const message = timeout
         ? "La risposta ha impiegato troppo tempo. Prova il modello più leggero disponibile in Impostazioni AI oppure riduci la domanda a un singolo passaggio."
-        : "Non riesco a completare la richiesta. Controlla che Ollama sia avviato e che il modello conversazionale sia installato.\\n\\nDettaglio: " + detail;
+        : "Non riesco a completare la richiesta. Controlla che Ollama sia avviato e che il modello conversazionale sia installato.\n\nDettaglio: " + detail;
       setMessages((current) => [...current, { role: "assistant", content: message }]);
     } finally {
       setBusy(false);
