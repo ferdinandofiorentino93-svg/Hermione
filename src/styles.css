@@ -359,3 +359,20 @@ h1 { font-size: 29px; margin-bottom: 7px; color: #243246; }
   .document-card .document-row { flex-wrap:wrap; }
   .document-actions { width:100%; padding-left:50px; }
 }
+
+.hardware-card { display:flex; flex-direction:column; gap:14px; }
+.hardware-specs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.hardware-specs > div { display:flex; flex-direction:column; align-items:flex-start; gap:5px; padding:13px; border:1px solid #e8edef; border-radius:9px; background:#fcfdfd; color:#77938a; min-width:0; }
+.hardware-specs > div > span { color:#89959f; font-size:9px; }
+.hardware-specs > div > strong { color:#3e5264; font:700 13px Manrope,sans-serif; overflow-wrap:anywhere; }
+.hardware-specs > div > small { color:#9aa5ae; font-size:8.5px; overflow-wrap:anywhere; line-height:1.45; }
+.hardware-recommendation { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:14px 15px; border-radius:9px; background:#eef5f2; border:1px solid #e0ebe5; }
+.hardware-recommendation > div { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.hardware-recommendation > div > span { color:#739187; font-size:8px; text-transform:uppercase; letter-spacing:.8px; font-weight:700; }
+.hardware-recommendation strong { color:#38574e; font:700 12px Manrope,sans-serif; }
+.hardware-recommendation p { color:#7e9289; font-size:9px; line-height:1.5; margin:0; }
+.hardware-footnote { margin:0; }
+@media (max-width: 850px) {
+  .hardware-specs { grid-template-columns:1fr; }
+  .hardware-recommendation { align-items:flex-start; flex-direction:column; }
+}
