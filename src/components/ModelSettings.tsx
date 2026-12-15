@@ -208,7 +208,7 @@ export default function ModelSettings({ available, version, models, onRefresh }:
           </div>
         )}
       </section>
-      <p className="fine-print">La dimensione del download non coincide con la RAM necessaria durante l'esecuzione. Il rilevamento automatico di RAM, GPU e VRAM e la raccomandazione hardware saranno aggiunti in una fase successiva: per ora scegli in base alle risorse del tuo PC e prova prima un modello leggero.</p>
+      <p className="fine-print">La dimensione del download non coincide con la RAM necessaria durante l'esecuzione. Il suggerimento hardware usa RAM e CPU e, quando disponibile, la VRAM delle GPU NVIDIA. Per AMD e Apple la VRAM non viene ancora letta: verifica sempre il modello con una prova pratica sul tuo computer.</p>
     </div>
   );
 }
