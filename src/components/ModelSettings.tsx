@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Cpu, Download, RefreshCw, ShieldCheck, Trash2, Wifi, WifiOff } from "lucide-react";
+import { Cpu, Download, RefreshCw, Search as SearchIcon, ShieldCheck, Trash2, Wifi, WifiOff } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import type { LocalModel } from "../lib/ollama";
 
@@ -27,7 +27,9 @@ export default function ModelSettings({ available, version, models, onRefresh }:
   const [selected, setSelected] = useState("qwen3.5:2b");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [embeddingBusy, setEmbeddingBusy] = useState(false);
   const installed = useMemo(() => new Set(models.map((model) => model.name)), [models]);
+  const embeddingInstalled = installed.has("nomic-embed-text:latest") || [...installed].some((name) => name.startsWith("nomic-embed-text:"));
 
   async function handleInstall() {
     setBusy(true);
@@ -40,6 +42,20 @@ export default function ModelSettings({ available, version, models, onRefresh }:
       setMessage(String(error));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleInstallEmbedding() {
+    setEmbeddingBusy(true);
+    setMessage("Download del modello per la ricerca semantica in corso...");
+    try {
+      await invoke<string>("pull_ollama_model", { modelName: "nomic-embed-text:latest" });
+      await onRefresh();
+      setMessage("Modello di embedding installato. Ora puoi indicizzare i PDF dalla Biblioteca.");
+    } catch (error) {
+      setMessage(String(error));
+    } finally {
+      setEmbeddingBusy(false);
     }
   }
 
@@ -93,6 +109,19 @@ export default function ModelSettings({ available, version, models, onRefresh }:
           );
         })}
       </div>
+
+      <section className="panel embedding-panel">
+        <div className="panel-icon"><SearchIcon size={20} /></div>
+        <div className="install-copy">
+          <h3>Ricerca semantica nei documenti</h3>
+          <p>nomic-embed-text:latest · circa 274 MB</p>
+          <span>È un modello leggero dedicato alla ricerca per significato. Non sostituisce il modello conversazionale.</span>
+        </div>
+        <button className="button button-secondary" disabled={!available || embeddingBusy || embeddingInstalled} onClick={() => void handleInstallEmbedding()}>
+          {embeddingBusy ? <RefreshCw className="spin" size={16} /> : <Download size={16} />}
+          {embeddingBusy ? "Download..." : embeddingInstalled ? "Installato" : "Installa ricerca"}
+        </button>
+      </section>
 
       <section className="panel install-panel">
         <div className="panel-icon"><Cpu size={21} /></div>
