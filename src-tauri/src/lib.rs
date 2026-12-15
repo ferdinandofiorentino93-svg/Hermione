@@ -373,6 +373,12 @@ pub fn run() {
             sql: "ALTER TABLE notes ADD COLUMN reworked_notes TEXT NOT NULL DEFAULT '';",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 10,
+            description: "add_original_notes_column",
+            sql: "ALTER TABLE notes ADD COLUMN original_notes TEXT NOT NULL DEFAULT '';",
+            kind: MigrationKind::Up,
+        },
     ];
 
     tauri::Builder::default()
