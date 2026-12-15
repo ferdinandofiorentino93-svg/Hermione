@@ -144,7 +144,7 @@ export default function ModelSettings({ available, version, models, onRefresh }:
           <strong>{available ? "Ollama è collegato" : "Ollama non è raggiungibile"}</strong>
           <span>{available ? "Versione " + (version ?? "rilevata") + " · server locale 127.0.0.1:11434" : "Installa Ollama per Windows. Dopo l'installazione, avvialo e torna qui per premere «Controlla»."}</span>
         </div>
-        {!available && <a className="button button-primary" href="https://ollama.com/download/windows" target="_blank" rel="noreferrer" aria-label="Scarica Ollama per Windows dal sito ufficiale"><Download size={16} /> Scarica Ollama per Windows</a>}
+        {!available && <a className="button button-primary" href="https://ollama.com/download/OllamaSetup.exe" target="_blank" rel="noreferrer" aria-label="Scarica Ollama per Windows dal sito ufficiale"><Download size={16} /> Scarica Ollama per Windows</a>}
       </section>
 
       <div className="section-title-row">
