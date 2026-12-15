@@ -17,7 +17,7 @@ interface Props {
 
 
 function renderTutorInline(text: string) {
-  const parts = text.split(/(\\*\\*[^*]+\\*\\*|\\x60[^\\x60]+\\x60)/g).filter(Boolean);
+  const parts = text.split(/(\*\*[^*]+\*\*|\x60[^\x60]+\x60)/g).filter(Boolean);
   return parts.map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={index}>{part.slice(2, -2)}</strong>;
@@ -30,16 +30,16 @@ function renderTutorInline(text: string) {
 }
 
 function renderTutorMessage(content: string) {
-  return content.split(/\\r?\\n/).map((line, index) => {
+  return content.split(/\r?\n/).map((line, index) => {
     if (!line.trim()) return <div className="tutor-message-gap" key={index} />;
     if (line.trim() === "---") return <hr className="tutor-message-divider" key={index} />;
 
-    const heading = line.match(/^#{1,3}\\s+(.+)$/);
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
     if (heading) {
       return <h4 className="tutor-message-heading" key={index}>{renderTutorInline(heading[1])}</h4>;
     }
 
-    const listItem = line.match(/^\\s*(?:(\\d+)[.)]|[-*])\\s+(.+)$/);
+    const listItem = line.match(/^\s*(?:(\d+)[.)]|[-*])\s+(.+)$/);
     if (listItem) {
       return (
         <div className="tutor-message-list-item" key={index}>
@@ -162,7 +162,7 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
             Math.min(512, outputTokenLimit)
           );
           response = streamedAnswer;
-        } catch (continuationError) {
+        } catch {
           const partialMessage = streamedAnswer +
             "\n\n⚠️ La risposta è rimasta parziale perché Ollama ha interrotto anche il completamento. Controlla che il modello sia ancora attivo e riprova.";
           setMessages((current) => {
