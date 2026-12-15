@@ -286,11 +286,17 @@ async fn chat_with_ollama(
         return Err("La conversazione è vuota.".to_string());
     }
 
-    let client = ollama_client(Duration::from_secs(300))?;
+    let client = ollama_client(Duration::from_secs(180))?;
     let mut request_body = json!({
         "model": model,
         "messages": messages,
-        "stream": false
+        "stream": false,
+        "think": false,
+        "options": {
+            "num_ctx": 4096,
+            "num_predict": 320,
+            "temperature": 0.25
+        }
     });
     if json_mode.unwrap_or(false) {
         request_body["format"] = json!("json");
@@ -301,7 +307,13 @@ async fn chat_with_ollama(
         .json(&request_body)
         .send()
         .await
-        .map_err(|error| format!("Il modello locale non ha risposto: {error}"))?;
+        .map_err(|error| {
+            if error.is_timeout() {
+                "Ollama ha superato il limite di 180 secondi. Prova un modello più leggero o una domanda più breve.".to_string()
+            } else {
+                format!("Il modello locale non ha risposto: {error}")
+            }
+        })?;
 
     let status = response.status();
     if !status.is_success() {
