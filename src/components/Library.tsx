@@ -229,7 +229,7 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
   }
 
   async function deleteDocument(document: DocumentRecord) {
-    if (!window.confirm("Eliminare "" + document.name + "" e i relativi riassunti e indici locali?")) return;
+    if (!window.confirm('Eliminare "' + document.name + '" e i relativi riassunti e indici locali?')) return;
     try {
       const db = await getDatabase();
       await db.execute("DELETE FROM document_chunks WHERE document_id = $1", [document.id]);
@@ -283,7 +283,7 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
                 <div className="document-copy"><strong>{document.name}</strong><span>{document.page_count} pagine · {document.chunk_count} blocchi indicizzati · {new Date(document.created_at).toLocaleDateString("it-IT")}</span></div>
                 <div className="document-actions">
                   <button className="button button-secondary small" onClick={() => void indexExistingDocument(document)} disabled={busy}><RefreshCw size={14} /> Reindicizza</button>
-                  <button className="button button-secondary small" onClick={() => onAskTutor(document.name, document.id, "Aiutami a studiare il documento "" + document.name + "". Individua gli argomenti principali e chiedimi quale vorrei approfondire.")}><MessageCircle size={14} /> Tutor</button>
+                  <button className="button button-secondary small" onClick={() => onAskTutor(document.name, document.id, 'Aiutami a studiare il documento "' + document.name + '". Individua gli argomenti principali e chiedimi quale vorrei approfondire.')}><MessageCircle size={14} /> Tutor</button>
                   <button className="icon-button danger" title={"Elimina " + document.name} onClick={() => void deleteDocument(document)}><Trash2 size={16} /></button>
                 </div>
               </div>
