@@ -32,14 +32,14 @@ Guide ufficiali:
 
 1. Clona il repository.
 2. Installa le dipendenze con **npm install**.
-3. Avvia l'app desktop con **npm run tauri dev**.
+3. Genera le icone con **npm run icons** e avvia l'app desktop con **npm run desktop:dev**.
 
 Per scaricare un modello puoi usare la sezione Impostazioni di Hermione. Come primo test leggero è disponibile Qwen 3.5 2B; il modello più adatto dipende dalla memoria e dalla GPU del computer.
 
 ## Build locale
 
 - Frontend: **npm run build**
-- Applicazione desktop: **npm run tauri build**
+- Applicazione desktop: **npm run desktop:build**
 
 I pacchetti generati da Tauri si trovano in src-tauri/target/release/bundle.
 
