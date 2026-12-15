@@ -23,6 +23,6 @@ export async function installModel(modelName: string): Promise<string> {
   return invoke<string>("pull_ollama_model", { modelName });
 }
 
-export async function askLocalTutor(model: string, messages: ChatMessage[]): Promise<string> {
-  return invoke<string>("chat_with_ollama", { model, messages });
+export async function askLocalTutor(model: string, messages: ChatMessage[], jsonMode = false): Promise<string> {
+  return invoke<string>("chat_with_ollama", { model, messages, jsonMode });
 }
