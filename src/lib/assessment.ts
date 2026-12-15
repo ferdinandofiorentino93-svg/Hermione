@@ -43,8 +43,11 @@ export function normalizeAssessment(raw: unknown, allowedPages: Set<number>): Ge
       : [];
     const correctAnswers = Array.isArray(item.correctAnswers) ? item.correctAnswers.filter((answer): answer is string => typeof answer === "string") : [];
     const expectedAnswer = typeof item.expectedAnswer === "string" ? item.expectedAnswer : "";
+    const optionIds = options.map((option) => option.id);
+    if (new Set(optionIds).size !== optionIds.length) return;
+    if (new Set(correctAnswers).size !== correctAnswers.length) return;
     if (type === "single_choice" && (options.length < 3 || options.length > 5 || correctAnswers.length !== 1 || !options.some((option) => correctAnswers.includes(option.id)))) return;
-    if (type === "multiple_choice" && (options.length < 3 || options.length > 5 || correctAnswers.length < 2 || !correctAnswers.every((answer) => options.some((option) => option.id === answer)))) return;
+    if (type === "multiple_choice" && (options.length < 3 || options.length > 5 || correctAnswers.length < 2 || correctAnswers.length > 3 || !correctAnswers.every((answer) => options.some((option) => option.id === answer)))) return;
     if (type === "true_false" && (options.length !== 2 || correctAnswers.length !== 1 || !options.some((option) => option.id === correctAnswers[0]))) return;
     if (type === "open" && !expectedAnswer.trim()) return;
     const pages = Array.isArray(item.sourcePages) ? item.sourcePages.map(Number).filter((page) => Number.isInteger(page) && allowedPages.has(page)) : [];
