@@ -105,7 +105,9 @@ export async function retrieveRelevantChunks(
   if (!rows.length) return [];
 
   let queryVector: number[] | null = null;
-  if (rows.some((row) => row.embedding && row.embedding_model === EMBEDDING_MODEL)) {
+  // A precise page reference can be resolved directly from the indexed page chunks;
+  // avoid loading the embedding model for that request.
+  if (pageHint === null && rows.some((row) => row.embedding && row.embedding_model === EMBEDDING_MODEL)) {
     try {
       queryVector = (await embedTexts([query]))[0] ?? null;
     } catch {
