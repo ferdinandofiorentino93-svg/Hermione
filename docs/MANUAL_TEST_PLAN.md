@@ -23,6 +23,10 @@ Questa checklist completa la CI: verifica l'app in esecuzione su un computer rea
 - [ ] Creare un appunto con titolo, corso, richiami, appunti e sintesi.
 - [ ] Chiudere e riaprire la sezione: l'appunto deve restare nell'archivio.
 - [ ] Verificare che i campi Cornell siano leggibili e che la sintesi sia separata dagli appunti.
+- [ ] Scrivere appunti e premere “Rielabora con AI”.
+- [ ] Verificare che il tutor distingua appunti riorganizzati, concetti presenti, collegamenti e punti da chiarire senza aggiungere fatti.
+- [ ] Modificare la proposta e salvarla.
+- [ ] Usare la proposta come appunti principali e verificare che la versione originale resti disponibile separatamente.
 
 ## PDF e OCR
 
