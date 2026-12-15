@@ -33,7 +33,7 @@ function App() {
   const [desktop, setDesktop] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [stats, setStats] = useState<Stats>({ notes: 0, documents: 0, quizzes: 0 });
-  const [tutorContext, setTutorContext] = useState("");
+  const [tutorDocumentId, setTutorDocumentId] = useState<number | null>(null);
   const [tutorDocumentName, setTutorDocumentName] = useState("");
   const [tutorPrompt, setTutorPrompt] = useState("");
 
@@ -69,9 +69,9 @@ function App() {
     }
   }, [refreshModels, refreshStats]);
 
-  function openTutor(name = "", text = "", prompt = "") {
+  function openTutor(name = "", documentId: number | null = null, prompt = "") {
     setTutorDocumentName(name);
-    setTutorContext(text);
+    setTutorDocumentId(documentId);
     setTutorPrompt(prompt);
     setView("tutor");
   }
@@ -108,8 +108,8 @@ function App() {
           {!desktop && <div className="browser-warning">Stai visualizzando l'anteprima web. Per database, PDF e AI locale avvia Hermione come applicazione desktop con il comando di sviluppo.</div>}
           {view === "home" && <Dashboard stats={stats} models={models} ollamaAvailable={ollamaAvailable} onNavigate={setView} />}
           {view === "notes" && <Notes />}
-          {view === "library" && <Library onAskTutor={openTutor} />}
-          {view === "tutor" && <Tutor models={models} context={tutorContext} documentName={tutorDocumentName} initialPrompt={tutorPrompt} onOpenSettings={() => setView("settings")} />}
+          {view === "library" && <Library models={models} onAskTutor={openTutor} onOpenSettings={() => setView("settings")} />}
+          {view === "tutor" && <Tutor models={models} documentId={tutorDocumentId} documentName={tutorDocumentName} initialPrompt={tutorPrompt} onOpenSettings={() => setView("settings")} />}
           {view === "practice" && <ComingSoon kind="practice" />}
           {view === "exams" && <ComingSoon kind="exams" />}
           {view === "settings" && <ModelSettings available={ollamaAvailable} version={ollamaVersion} models={models} onRefresh={refreshModels} />}
