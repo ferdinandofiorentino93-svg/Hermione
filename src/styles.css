@@ -625,3 +625,15 @@ h1 { font-size: 29px; margin-bottom: 7px; color: #243246; }
 /* Streaming response indicator in the local AI tutor */
 .streaming-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; color: #82918b; font-size: 8.5px; }
 .chat-bubble:has(.streaming-status) { min-width: 180px; }
+
+
+/* Readable rendering for Markdown emitted by local tutor models */
+.chat-bubble .tutor-message-content { display: flex; flex-direction: column; gap: 3px; white-space: normal; line-height: 1.65; }
+.chat-bubble .tutor-message-paragraph { margin: 0 0 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-bubble .tutor-message-heading { margin: 8px 0 3px; color: #344b58; font-size: 1em; line-height: 1.45; }
+.chat-bubble .tutor-message-list-item { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 4px; padding-left: 4px; }
+.chat-bubble .tutor-list-marker { min-width: 16px; color: #6b8f82; font-weight: 700; }
+.chat-bubble .tutor-message-gap { height: 7px; }
+.chat-bubble .tutor-message-divider { width: 100%; margin: 7px 0; border: 0; border-top: 1px solid #e8ecec; }
+.chat-bubble .tutor-message-content strong { font-weight: 700; color: #344b58; }
+.chat-bubble .tutor-message-content code { padding: 1px 4px; border-radius: 4px; background: #f0f3f4; font-size: .92em; }

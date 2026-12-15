@@ -126,3 +126,14 @@ Questa checklist completa la CI: verifica l'app in esecuzione su un computer rea
 - Ogni informazione recuperata dai PDF deve restare collegata alla propria fonte.
 - Nessun PDF o appunto deve essere inviato a un servizio AI remoto.
 - I test unitari e la build Windows GitHub Actions devono risultare verdi.
+
+
+## Completezza e resa delle risposte del Tutor
+
+- [ ] Porre una domanda breve e verificare che la risposta resti rapida e proporzionata.
+- [ ] Chiedere “Parlami di…” e verificare che la spiegazione abbia contesto, passaggi principali e conseguenze, senza essere troncata.
+- [ ] Chiedere un approfondimento esplicito e verificare che il Tutor usi il budget esteso senza ripetizioni.
+- [ ] Verificare che titoli, grassetto, elenchi numerati e punti elenco siano formattati e non mostrino i marcatori Markdown.
+- [ ] Simulare una chiusura del flusso senza segnale finale: Hermione deve riconoscere la risposta incompleta e provare una sola continuazione automatica.
+- [ ] Se anche la continuazione fallisce, verificare che il testo già generato resti visibile e sia segnalato come parziale.
+- [ ] Inviare più domande consecutive e verificare che il modello resti caldo per il periodo previsto, riducendo i tempi di riavvio.

@@ -31,7 +31,8 @@ export async function askLocalTutor(model: string, messages: ChatMessage[], json
 export async function askLocalTutorStream(
   model: string,
   messages: ChatMessage[],
-  onChunk: (chunk: string) => void
+  onChunk: (chunk: string) => void,
+  numPredict = 448
 ): Promise<string> {
   const requestId = globalThis.crypto?.randomUUID?.()
     ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -45,6 +46,7 @@ export async function askLocalTutorStream(
       requestId,
       model,
       messages,
+      numPredict,
       jsonMode: false
     });
   } finally {

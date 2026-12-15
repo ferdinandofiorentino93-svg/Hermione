@@ -41,6 +41,8 @@ struct ChatStreamResponse {
     message: Option<ChatMessage>,
     #[serde(default)]
     done: bool,
+    #[serde(default)]
+    done_reason: Option<String>,
     error: Option<String>,
 }
 
@@ -49,6 +51,7 @@ fn forward_ollama_stream_line(
     event_name: &str,
     line: &[u8],
     answer: &mut String,
+    done_reason: &mut Option<String>,
 ) -> Result<bool, String> {
     let line = line.strip_suffix(b"\n").unwrap_or(line);
     let line = line.strip_suffix(b"\r").unwrap_or(line);
@@ -60,6 +63,10 @@ fn forward_ollama_stream_line(
         .map_err(|error| format!("Blocco di risposta Ollama non valido: {error}"))?;
     if let Some(error) = payload.error {
         return Err(format!("Ollama ha interrotto la risposta: {error}"));
+    }
+
+    if payload.done {
+        *done_reason = payload.done_reason.clone();
     }
 
     if let Some(message) = payload.message {
@@ -289,7 +296,8 @@ async fn embed_texts(model_name: String, texts: Vec<String>) -> Result<Vec<Vec<f
         .json(&json!({
             "model": model,
             "input": texts,
-            "truncate": false
+            "truncate": false,
+            "keep_alive": "10m"
         }))
         .send()
         .await
@@ -375,6 +383,7 @@ async fn chat_with_ollama_stream(
     request_id: String,
     model: String,
     messages: Vec<ChatMessage>,
+    num_predict: Option<u32>,
     json_mode: Option<bool>,
 ) -> Result<String, String> {
     if model.trim().is_empty() {
@@ -392,14 +401,16 @@ async fn chat_with_ollama_stream(
 
     let event_name = format!("hermione:tutor-stream:{request_id}");
     let client = ollama_client(Duration::from_secs(180))?;
+    let max_output_tokens = num_predict.unwrap_or(448).clamp(128, 1024);
     let mut request_body = json!({
         "model": model,
         "messages": messages,
         "stream": true,
         "think": false,
+        "keep_alive": "10m",
         "options": {
             "num_ctx": 4096,
-            "num_predict": 320,
+            "num_predict": max_output_tokens,
             "temperature": 0.25
         }
     });
@@ -429,6 +440,7 @@ async fn chat_with_ollama_stream(
     let mut answer = String::new();
     let mut pending = Vec::<u8>::new();
     let mut stream_done = false;
+    let mut done_reason: Option<String> = None;
 
     while let Some(chunk) = response
         .chunk()
@@ -439,7 +451,7 @@ async fn chat_with_ollama_stream(
 
         while let Some(newline) = pending.iter().position(|byte| *byte == b'\n') {
             let line: Vec<u8> = pending.drain(..=newline).collect();
-            if forward_ollama_stream_line(&app, &event_name, &line, &mut answer)? {
+            if forward_ollama_stream_line(&app, &event_name, &line, &mut answer, &mut done_reason)? {
                 stream_done = true;
                 break;
             }
@@ -451,9 +463,15 @@ async fn chat_with_ollama_stream(
     }
 
     if !stream_done && !pending.is_empty() {
-        stream_done = forward_ollama_stream_line(&app, &event_name, &pending, &mut answer)?;
+        stream_done = forward_ollama_stream_line(&app, &event_name, &pending, &mut answer, &mut done_reason)?;
     }
 
+    if !stream_done {
+        return Err("STREAM_INCOMPLETE: Ollama ha chiuso il flusso prima del segnale di completamento. La risposta potrebbe essere parziale.".to_string());
+    }
+    if done_reason.as_deref() == Some("length") {
+        return Err("OUTPUT_LIMIT: È stato raggiunto il limite di token. Completa la risposta dal punto in cui si è interrotta.".to_string());
+    }
     if answer.trim().is_empty() {
         return Err("Ollama ha terminato senza produrre testo. Prova un modello conversazionale differente.".to_string());
     }
