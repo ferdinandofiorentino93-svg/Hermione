@@ -1,56 +1,68 @@
 # Hermione
 
-Hermione è un'applicazione desktop per imparare a studiare meglio. Non sostituisce lo studente: lo guida nella presa di appunti, nella comprensione dei materiali e nell'allenamento.
+Hermione è un'applicazione desktop per imparare a studiare meglio. Non sostituisce lo studente: lo guida nella presa di appunti, nella comprensione dei materiali e nella verifica di ciò che ha imparato.
 
-## Obiettivi
+## Funzioni presenti nella prima versione
 
-- Tutor didattico basato su modelli AI eseguiti localmente tramite Ollama.
-- Importazione di PDF ed estrazione locale del testo.
-- Appunti guidati secondo il metodo Cornell.
-- Archivio locale di documenti e appunti tramite SQLite.
-- Quiz, esercizi e simulazioni d'esame costruiti sui materiali dello studente.
-- Distribuzione per Windows, macOS e Linux tramite GitHub Releases.
+- **Tutor didattico locale**: chat con modelli Ollama installati sul computer. Il tutor spiega concetti, propone esempi e cerca nei documenti caricati prima di rispondere.
+- **Biblioteca PDF**: importazione dei PDF, estrazione del testo pagina per pagina e OCR in italiano per le pagine scansionate.
+- **Ricerca documentale**: suddivisione in blocchi con riferimento alla pagina, ricerca semantica con embeddings locali e ricerca lessicale di riserva.
+- **Riassunti automatici**: sintesi per parti e riepilogo finale con concetti chiave, definizioni, collegamenti e domande di ripasso.
+- **Appunti Cornell**: quaderno con colonna di richiami/domande, appunti principali e sintesi.
+- **Quiz ed esami**: prove costruite sui documenti selezionati, con difficoltà, numero e tipi di domanda configurabili; gli esami includono un timer.
+- **Correzione e archivio**: correzione delle domande chiuse, feedback del tutor per le risposte aperte e salvataggio locale dei risultati.
 
-## Stato attuale
+## Architettura
 
-La prima base desktop comprende Tauri 2 + React + TypeScript, collegamento Rust alle API locali di Ollama, archivio SQLite, importazione PDF con testo selezionabile, editor Cornell e schermate iniziali per quiz ed esami.
+- Tauri 2 + React + TypeScript per l'app desktop.
+- Rust per i comandi locali e l'integrazione con Ollama.
+- Ollama per chat ed embeddings sul computer.
+- SQLite per appunti, documenti, blocchi indicizzati, riassunti e risultati.
+- PDF.js per estrazione e rendering dei PDF.
+- Tesseract.js con dati linguistici italiani per OCR.
 
-L'indicizzazione semantica dei documenti (RAG), la generazione strutturata di quiz, la valutazione delle prove e il rilevamento hardware avanzato sono ancora da implementare.
-
-## Requisiti
+## Requisiti di sviluppo
 
 - Node.js 22 o successivo e npm.
-- Rust stable e toolchain per la piattaforma.
-- Prerequisiti di sistema Tauri 2.
-- Ollama installato per usare il tutor AI.
+- Rust stable e i prerequisiti di sistema Tauri 2.
+- Ollama installato e avviato per usare tutor, riassunti, ricerca semantica e generazione delle prove.
 
-Guide ufficiali:
+Guide:
 - Tauri: https://v2.tauri.app/start/prerequisites/
 - Ollama: https://ollama.com/download
 
 ## Avvio in sviluppo
 
-1. Clona il repository.
-2. Installa le dipendenze con **npm install**.
-3. Genera le icone con **npm run icons** e avvia l'app desktop con **npm run desktop:dev**.
+1. Clona la repository.
+2. Installa le dipendenze: `npm install`.
+3. Genera le icone e avvia l'app: `npm run desktop:dev`.
 
-Per scaricare un modello puoi usare la sezione Impostazioni di Hermione. Come primo test leggero è disponibile Qwen 3.5 2B; il modello più adatto dipende dalla memoria e dalla GPU del computer.
+Per compilare l'applicazione: `npm run desktop:build`.
 
-## Build locale
+Per eseguire i test di utilità: `npm test`.
 
-- Frontend: **npm run build**
-- Applicazione desktop: **npm run desktop:build**
+## Modelli AI
 
-I pacchetti generati da Tauri si trovano in src-tauri/target/release/bundle.
+Dalle impostazioni dell'app puoi scaricare un modello conversazionale e il modello leggero `nomic-embed-text` per la ricerca semantica. La ricerca lessicale resta disponibile anche senza embeddings. La quantità di RAM/VRAM disponibile influenza velocità e dimensione del modello eseguibile; la selezione automatica dell'hardware è ancora da completare.
 
-## Privacy
+## OCR e connessione Internet
 
-I PDF vengono elaborati sul computer. Il testo estratto, gli appunti e i dati dell'app sono archiviati nel database SQLite locale. Le richieste al tutor vengono inviate al server Ollama locale su 127.0.0.1; questa base non invia documenti a servizi AI remoti.
+I PDF sono analizzati localmente. Al primo utilizzo dell'OCR Tesseract.js deve però scaricare i dati linguistici italiani; il contenuto del PDF non viene caricato su un servizio esterno. Dopo il download, i dati linguistici sono memorizzati nella cache gestita dal browser/runtime.
 
-## Distribuzione
+Il download iniziale dei modelli Ollama e dei dati OCR richiede una connessione Internet. Dopo averli installati, l'inferenza AI e l'elaborazione dei documenti avvengono sul dispositivo.
 
-Le GitHub Actions sono predisposte per compilare l'app sui principali sistemi desktop. I tag nel formato v* avviano il flusso di creazione di una GitHub Release in bozza con gli installer prodotti.
+## Limiti da verificare
+
+- Le domande generate da un modello locale possono contenere errori: le fonti e le soluzioni devono essere verificate dallo studente.
+- La valutazione delle risposte aperte è un feedback didattico automatico, non un voto ufficiale.
+- L'OCR può commettere errori con immagini sfocate, impaginazioni complesse, formule e tabelle.
+- La ricerca semantica dipende dalla qualità del modello di embedding e dei blocchi estratti.
+- Rilevamento automatico RAM/GPU/VRAM, scelta guidata del modello, updater integrato e installer firmati sono da completare.
+
+## CI e distribuzione
+
+GitHub Actions prova la compilazione per Windows, macOS e Linux. I tag nel formato `v*` avviano la creazione di una GitHub Release in bozza con gli installer prodotti. Una build verde su GitHub non sostituisce il test finale sul computer reale dell'utente.
 
 ## Principio didattico
 
-Hermione deve aiutare a costruire un metodo di studio attivo. Deve incoraggiare lo studente a formulare, rielaborare, spiegare e verificare ciò che ha imparato, offrendo suggerimenti graduali invece di svolgere il lavoro al suo posto.
+Hermione deve aiutare a costruire un metodo di studio attivo. Incoraggia lo studente a formulare, rielaborare, spiegare e verificare ciò che ha imparato, offrendo suggerimenti graduali invece di svolgere il lavoro al suo posto.
