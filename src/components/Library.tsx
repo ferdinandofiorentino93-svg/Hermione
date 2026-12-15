@@ -73,7 +73,7 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
         const pageContent = await page.getTextContent();
         let pageText = pageContent.items.map((item) => ("str" in item ? item.str : "")).join(" ").trim();
 
-        if (pageText.replace(/\\s/g, "").length < 35) {
+        if (pageText.replace(/\s/g, "").length < 35) {
           if (!worker) {
             setMessage("Il PDF contiene pagine scansionate. Avvio OCR in italiano...");
             worker = await createWorker("ita", 1, {
@@ -98,13 +98,13 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
           canvas.height = 0;
           if (pageText) ocrPages += 1;
         }
-        pages.push("[Pagina " + pageNumber + "]\\n" + pageText);
+        pages.push("[Pagina " + pageNumber + "]\n" + pageText);
       }
     } finally {
       if (worker) await worker.terminate();
     }
 
-    return { text: pages.join("\\n\\n").trim(), pages: pdf.numPages, ocrPages };
+    return { text: pages.join("\n\n").trim(), pages: pdf.numPages, ocrPages };
   }
 
   async function handleFile(file?: File) {
