@@ -86,9 +86,11 @@ export async function retrieveRelevantChunks(
   topK = 5
 ): Promise<RetrievedChunk[]> {
   const pageHint = extractPageHint(query);
-  const documentFilter = documentIds.length
-    ? \`WHERE c.document_id IN (\${documentIds.map((_, index) => \`$\${index + 1}\`).join(", ")})\`
-    : "";
+  const placeholders = documentIds.map((_, index) => "$" + (index + 1)).join(", ");
+  const documentFilter = documentIds.length ? "WHERE c.document_id IN (" + placeholders + ")" : "";
+  const sql = "SELECT c.id, c.document_id, d.name AS document_name, c.page_number, c.chunk_index, c.content, c.embedding, c.embedding_model " +
+    "FROM document_chunks c JOIN documents d ON d.id = c.document_id " +
+    documentFilter + " ORDER BY c.document_id, c.chunk_index";
   const rows = await db.select<Array<{
     id: number;
     document_id: number;
@@ -98,10 +100,7 @@ export async function retrieveRelevantChunks(
     content: string;
     embedding: string | null;
     embedding_model: string | null;
-  }>>(
-    \`SELECT c.id, c.document_id, d.name AS document_name, c.page_number, c.chunk_index, c.content, c.embedding, c.embedding_model FROM document_chunks c JOIN documents d ON d.id = c.document_id \${documentFilter} ORDER BY c.document_id, c.chunk_index\`,
-    documentIds
-  );
+  }>>(sql, documentIds);
 
   if (!rows.length) return [];
 
