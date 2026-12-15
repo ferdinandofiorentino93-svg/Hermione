@@ -222,7 +222,7 @@ export default function Assessment({ mode, models, onOpenLibrary, onOpenSettings
   const resultMap = new Map((results ?? []).map((item) => [item.questionId, item]));
   const answeredCount = active?.questions.filter((question) => {
     const value = answers[question.id];
-    return Array.isArray(value) ? value.length > 0 : Boolean(value?.trim?.());
+    return Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim().length > 0;
   }).length ?? 0;
   const timedOut = mode === "exam" && active !== null && remaining <= 0;
 
