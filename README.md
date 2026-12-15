@@ -8,7 +8,7 @@ Hermione è un'applicazione desktop per imparare a studiare meglio. Non sostitui
 - **Biblioteca PDF**: importazione dei PDF, estrazione del testo pagina per pagina e OCR in italiano per le pagine scansionate.
 - **Ricerca documentale**: suddivisione in blocchi con riferimento alla pagina, ricerca semantica con embeddings locali e ricerca lessicale di riserva.
 - **Riassunti automatici**: sintesi per parti e riepilogo finale con concetti chiave, definizioni, collegamenti e domande di ripasso.
-- **Appunti Cornell**: quaderno con colonna di richiami/domande, appunti principali e sintesi.
+- **Appunti Cornell e rielaborazione AI**: quaderno con richiami/domande, appunti principali e sintesi; il modello locale propone una riorganizzazione didattica modificabile e conserva gli appunti originali anche quando si adotta la versione rielaborata.
 - **Quiz ed esami**: prove costruite sui documenti selezionati, con difficoltà, numero e tipi di domanda configurabili; gli esami includono un timer.
 - **Correzione e archivio**: correzione delle domande chiuse, feedback del tutor per le risposte aperte e salvataggio locale dei risultati.
 
