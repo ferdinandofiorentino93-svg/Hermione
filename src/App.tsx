@@ -107,7 +107,7 @@ function App() {
         <div className="page-content">
           {!desktop && <div className="browser-warning">Stai visualizzando l'anteprima web. Per database, PDF e AI locale avvia Hermione come applicazione desktop con il comando di sviluppo.</div>}
           {view === "home" && <Dashboard stats={stats} models={models} ollamaAvailable={ollamaAvailable} onNavigate={setView} />}
-          {view === "notes" && <Notes />}
+          {view === "notes" && <Notes models={models} onOpenSettings={() => setView("settings")} />}
           {view === "library" && <Library models={models} onAskTutor={openTutor} onOpenSettings={() => setView("settings")} />}
           {view === "tutor" && <Tutor models={models} documentId={tutorDocumentId} documentName={tutorDocumentName} initialPrompt={tutorPrompt} onOpenSettings={() => setView("settings")} />}
           {view === "practice" && <Assessment mode="quiz" models={models} onOpenLibrary={() => setView("library")} onOpenSettings={() => setView("settings")} />}
