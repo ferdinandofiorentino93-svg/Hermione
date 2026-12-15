@@ -93,7 +93,8 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
           if (!context) throw new Error("Impossibile creare l'immagine temporanea per l'OCR.");
           await page.render({ canvas, canvasContext: context, viewport }).promise;
           const recognition = await worker.recognize(canvas);
-          pageText = recognition.data.text.trim();
+          const ocrText = recognition.data.text.trim();
+          pageText = [pageText, ocrText].filter(Boolean).join(" ");
           canvas.width = 0;
           canvas.height = 0;
           if (pageText) ocrPages += 1;
