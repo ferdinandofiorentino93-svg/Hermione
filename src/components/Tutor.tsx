@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Bot, BookOpen, CornerDownLeft, LoaderCircle, MessageCircle, Sparkles, UserRound, Globe2, Focus, Settings2 } from "lucide-react";
+import { Bot, BookOpen, CornerDownLeft, LoaderCircle, MessageCircle, Sparkles, UserRound, Globe2, Focus, Settings2, ShieldCheck } from "lucide-react";
 import { askLocalTutorStream, type ChatMessage, type LocalModel } from "../lib/ollama";
 import { getDatabase } from "../lib/database";
 import { buildSourceContext, retrieveRelevantChunks } from "../lib/rag";
@@ -172,7 +172,7 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
         setRetrievalLabel(researchError ? "Ricerca non disponibile." : "Nessuna fonte verificabile trovata.");
         setMessages((current) => [...current, {
           role: "assistant",
-          content: noEvidence + formatResearchReferences([])
+          content: noEvidence + (researchError ? "" : formatResearchReferences([]))
         }]);
         return;
       }
@@ -298,6 +298,7 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
           </div>
           {models.filter((item) => !item.name.startsWith("nomic-embed-text:")).length > 0 && <select aria-label="Modello AI locale" value={model} onChange={(event) => setModel(event.target.value)}>{models.filter((item) => !item.name.startsWith("nomic-embed-text:")).map((item) => <option value={item.name} key={item.name}>{item.name}</option>)}</select>}
         </div>
+        {researchMode && <div className="research-quality-note"><ShieldCheck size={14} /><span>Ricerca bibliografica: Crossref ed Europe PMC. Verifico DOI e corrispondenza dei metadati, escludo le ritrattazioni segnalate e richiedo un abstract; questo controllo non certifica la peer review né sostituisce la lettura del testo integrale.</span></div>}
         {showRemoteConfig && <section className="remote-ai-config">
           <div className="remote-ai-heading"><div><strong>Configura il Tutor IA online</strong><span>Usa un endpoint compatibile con le API OpenAI. Necessari endpoint, modello e chiave API del servizio scelto.</span></div></div>
           <div className="remote-ai-fields">
