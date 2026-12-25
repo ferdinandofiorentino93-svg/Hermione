@@ -480,6 +480,282 @@ async fn chat_with_ollama_stream(
 }
 
 
+
+#[derive(Debug, Serialize)]
+struct ResearchSource {
+    id: String,
+    title: String,
+    authors: Vec<String>,
+    year: Option<i64>,
+    journal: String,
+    publisher: String,
+    doi: String,
+    url: String,
+    cited_by_count: Option<i64>,
+    verification: String,
+}
+
+fn crossref_first_string(value: &Value, key: &str) -> Option<String> {
+    value.get(key)
+        .and_then(Value::as_array)
+        .and_then(|items| items.first())
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(ToOwned::to_owned)
+}
+
+fn crossref_year(value: &Value) -> Option<i64> {
+    for key in ["published", "published-print", "published-online", "issued"] {
+        if let Some(year) = value.get(key)
+            .and_then(|date| date.get("date-parts"))
+            .and_then(Value::as_array)
+            .and_then(|parts| parts.first())
+            .and_then(Value::as_array)
+            .and_then(|parts| parts.first())
+            .and_then(Value::as_i64)
+        {
+            return Some(year);
+        }
+    }
+    None
+}
+
+fn normalize_source_text(value: &str) -> String {
+    value.chars()
+        .filter(|character| character.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+fn crossref_marks_retraction(value: &Value) -> bool {
+    let update_to_mentions_retraction = value.get("update-to")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().any(|item| {
+            item.to_string().to_lowercase().contains("retract")
+        }))
+        .unwrap_or(false);
+    let relation_mentions_retraction = value.get("relation")
+        .map(|relation| relation.to_string().to_lowercase().contains("retract"))
+        .unwrap_or(false);
+    update_to_mentions_retraction || relation_mentions_retraction
+}
+
+#[tauri::command]
+async fn search_verified_sources(query: String, limit: Option<usize>) -> Result<Vec<ResearchSource>, String> {
+    let query = query.trim();
+    if query.len() < 3 || query.len() > 500 {
+        return Err("La ricerca bibliografica deve contenere da 3 a 500 caratteri.".to_string());
+    }
+
+    let max_results = limit.unwrap_or(6).clamp(1, 6);
+    let client = Client::builder()
+        .timeout(Duration::from_secs(35))
+        .user_agent("HermioneStudy/0.1 (academic-source-verification)")
+        .build()
+        .map_err(|error| format!("Impossibile inizializzare la ricerca bibliografica: {error}"))?;
+
+    let response = client.get("https://api.crossref.org/works")
+        .query(&[
+            ("query.bibliographic", query),
+            ("filter", "type:journal-article"),
+            ("rows", "14"),
+            ("select", "DOI,title,author,published,published-print,published-online,issued,container-title,publisher,type,relation,update-to,is-referenced-by-count"),
+        ])
+        .send()
+        .await
+        .map_err(|error| format!("Ricerca bibliografica non raggiungibile: {error}"))?;
+
+    if !response.status().is_success() {
+        return Err(format!("Crossref ha risposto con stato HTTP {}.", response.status()));
+    }
+
+    let payload: Value = response.json().await
+        .map_err(|error| format!("Risposta bibliografica non valida: {error}"))?;
+    let items = payload.get("message")
+        .and_then(|message| message.get("items"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| "Crossref non ha restituito un elenco di lavori.".to_string())?;
+
+    let mut verified_sources = Vec::new();
+
+    for candidate in items {
+        if verified_sources.len() >= max_results {
+            break;
+        }
+        if crossref_marks_retraction(candidate) {
+            continue;
+        }
+
+        let Some(doi) = candidate.get("DOI").and_then(Value::as_str)
+            .map(str::trim).filter(|value| !value.is_empty()).map(ToOwned::to_owned) else {
+            continue;
+        };
+        let Some(title) = crossref_first_string(candidate, "title") else {
+            continue;
+        };
+        let Some(journal) = crossref_first_string(candidate, "container-title") else {
+            continue;
+        };
+        let publisher = candidate.get("publisher")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        if publisher.is_empty() {
+            continue;
+        }
+
+        // Do not trust the search result alone: resolve the DOI through a second,
+        // direct Crossref lookup and compare the bibliographic identity.
+        let mut verification_url = match reqwest::Url::parse("https://api.crossref.org/works/") {
+            Ok(url) => url,
+            Err(_) => continue,
+        };
+        if verification_url.path_segments_mut().map(|mut segments| segments.push(&doi)).is_err() {
+            continue;
+        }
+        let verification_response = match client.get(verification_url).send().await {
+            Ok(response) if response.status().is_success() => response,
+            _ => continue,
+        };
+        let verification_payload: Value = match verification_response.json().await {
+            Ok(payload) => payload,
+            Err(_) => continue,
+        };
+        let verified_record = match verification_payload.get("message") {
+            Some(record) => record,
+            None => continue,
+        };
+
+        if crossref_marks_retraction(verified_record) {
+            continue;
+        }
+
+        let verified_doi = verified_record.get("DOI")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let verified_title = crossref_first_string(verified_record, "title").unwrap_or_default();
+        let verified_journal = crossref_first_string(verified_record, "container-title").unwrap_or_default();
+
+        let doi_matches = verified_doi.eq_ignore_ascii_case(&doi);
+        let title_matches = normalize_source_text(&title) == normalize_source_text(&verified_title);
+        let journal_matches = normalize_source_text(&journal) == normalize_source_text(&verified_journal);
+        if !(doi_matches && title_matches && journal_matches) {
+            continue;
+        }
+
+        let authors = verified_record.get("author")
+            .and_then(Value::as_array)
+            .map(|list| list.iter().filter_map(|author| {
+                let given = author.get("given").and_then(Value::as_str).unwrap_or("").trim();
+                let family = author.get("family").and_then(Value::as_str).unwrap_or("").trim();
+                let name = format!("{given} {family}").trim().to_string();
+                if name.is_empty() { None } else { Some(name) }
+            }).take(8).collect::<Vec<_>>())
+            .unwrap_or_default();
+
+        let verified_publisher = verified_record.get("publisher")
+            .and_then(Value::as_str)
+            .unwrap_or(&publisher)
+            .trim()
+            .to_string();
+        let cited_by_count = verified_record.get("is-referenced-by-count").and_then(Value::as_i64);
+
+        verified_sources.push(ResearchSource {
+            id: format!("S{}", verified_sources.len() + 1),
+            title,
+            authors,
+            year: crossref_year(verified_record).or_else(|| crossref_year(candidate)),
+            journal,
+            publisher: verified_publisher,
+            doi: doi.clone(),
+            url: format!("https://doi.org/{doi}"),
+            cited_by_count,
+            verification: "DOI risolto e corrispondenza di DOI, titolo e rivista confermata con una seconda interrogazione diretta a Crossref. Il record non segnala una ritrattazione. Crossref non certifica da solo peer review, qualità metodologica o assenza di conflitti di interesse.".to_string(),
+        });
+    }
+
+    Ok(verified_sources)
+}
+
+#[tauri::command]
+async fn ask_remote_tutor(
+    base_url: String,
+    api_key: String,
+    model: String,
+    messages: Vec<ChatMessage>,
+) -> Result<String, String> {
+    let base_url = base_url.trim().trim_end_matches('/');
+    let api_key = api_key.trim();
+    let model = model.trim();
+
+    if base_url.is_empty() || base_url.len() > 500 || api_key.is_empty() || api_key.len() > 2048
+        || model.is_empty() || model.len() > 160 {
+        return Err("Configura indirizzo del servizio, chiave API e modello nelle impostazioni del tutor.".to_string());
+    }
+    if messages.is_empty() || messages.len() > 30 {
+        return Err("La conversazione remota non è valida.".to_string());
+    }
+    if !(base_url.starts_with("https://")
+        || base_url.starts_with("http://127.0.0.1")
+        || base_url.starts_with("http://localhost")) {
+        return Err("Per sicurezza, il servizio AI deve usare HTTPS (HTTP è ammesso solo per localhost).".to_string());
+    }
+
+    let endpoint = if base_url.ends_with("/chat/completions") {
+        base_url.to_string()
+    } else {
+        format!("{}/chat/completions", base_url)
+    };
+
+    let client = Client::builder()
+        .timeout(Duration::from_secs(150))
+        .build()
+        .map_err(|error| format!("Impossibile inizializzare il servizio AI: {error}"))?;
+
+    let response = client.post(endpoint)
+        .bearer_auth(api_key)
+        .json(&json!({
+            "model": model,
+            "messages": messages,
+            "stream": false,
+            "temperature": 0.2,
+            "max_tokens": 1500
+        }))
+        .send()
+        .await
+        .map_err(|error| {
+            if error.is_timeout() {
+                "Il servizio AI ha superato il limite di 150 secondi. Riprova con una domanda più mirata.".to_string()
+            } else {
+                format!("Il servizio AI non ha risposto: {error}")
+            }
+        })?;
+
+    let status = response.status();
+    let payload: Value = response.json().await
+        .map_err(|error| format!("Il servizio AI ha restituito una risposta non valida: {error}"))?;
+    if !status.is_success() {
+        let detail = payload.get("error")
+            .and_then(|error| error.get("message"))
+            .and_then(Value::as_str)
+            .unwrap_or("errore non dettagliato");
+        return Err(format!("Il servizio AI ha rifiutato la richiesta (HTTP {status}): {}", detail.chars().take(700).collect::<String>()));
+    }
+
+    payload.get("choices")
+        .and_then(Value::as_array)
+        .and_then(|choices| choices.first())
+        .and_then(|choice| choice.get("message"))
+        .and_then(|message| message.get("content"))
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .filter(|content| !content.trim().is_empty())
+        .ok_or_else(|| "Il servizio AI non ha restituito testo. Controlla che il modello scelto supporti la chat.".to_string())
+}
+
 pub fn run() {
     let migrations = vec![
         Migration {
@@ -619,7 +895,9 @@ pub fn run() {
             delete_ollama_model,
             embed_texts,
             chat_with_ollama,
-            chat_with_ollama_stream
+            chat_with_ollama_stream,
+            search_verified_sources,
+            ask_remote_tutor
         ])
         .run(tauri::generate_context!())
         .expect("errore durante l'avvio di Hermione");
