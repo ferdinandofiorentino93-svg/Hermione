@@ -26,6 +26,7 @@ interface DocumentRecord {
 interface Props {
   models: LocalModel[];
   onAskTutor: (name: string, documentId: number, prompt: string) => void;
+  onAskTutorAll?: () => void;
   onOpenSettings: () => void;
 }
 
@@ -108,42 +109,75 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
     return { text: pages.join("\n\n").trim(), pages: pdf.numPages, ocrPages };
   }
 
-  async function handleFile(file?: File) {
-    if (!file) return;
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-      setMessage("Per ora è supportata l'importazione di file PDF.");
+  async function handleFiles(fileList?: FileList | File[]) {
+    const selected = Array.from(fileList ?? []);
+    if (!selected.length) return;
+
+    const pdfFiles = selected.filter((file) =>
+      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+    );
+    const ignored = selected.length - pdfFiles.length;
+    if (!pdfFiles.length) {
+      setMessage("Seleziona almeno un file PDF. Gli altri formati non sono ancora supportati.");
+      if (inputRef.current) inputRef.current.value = "";
       return;
     }
-    setBusy(true);
-    setMessage("Preparazione del documento...");
-    try {
-      const extracted = await extractPdf(file);
-      if (!extracted.text) throw new Error("Non è stato possibile estrarre testo dal PDF, nemmeno tramite OCR.");
-      const db = await getDatabase();
-      const createdAt = new Date().toISOString();
-      await db.execute(
-        "INSERT INTO documents (name, page_count, extracted_text, created_at) VALUES ($1, $2, $3, $4)",
-        [file.name, extracted.pages, extracted.text, createdAt]
-      );
-      const inserted = await db.select<Array<{ id: number }>>(
-        "SELECT id FROM documents WHERE name = $1 AND created_at = $2 ORDER BY id DESC LIMIT 1",
-        [file.name, createdAt]
-      );
-      const documentId = inserted[0]?.id;
-      if (!documentId) throw new Error("Documento salvato ma identificativo non recuperabile.");
 
-      setMessage("Documento salvato. Creazione dell'indice di ricerca...");
-      const indexed = await indexDocumentChunks(db, documentId, extracted.text, (done, total) => {
-        setMessage("Indicizzazione del documento: " + done + " di " + total + " blocchi...");
-      });
-      const ocrMessage = extracted.ocrPages ? " OCR usato in " + extracted.ocrPages + " pagine." : "";
-      const searchMessage = indexed.embedded
-        ? " Ricerca semantica pronta."
-        : " Ricerca per parole chiave pronta. Installa il modello embedding nelle impostazioni per la ricerca semantica.";
-      setMessage("PDF importato: " + extracted.pages + " pagine, " + indexed.chunks + " blocchi." + ocrMessage + searchMessage);
+    setBusy(true);
+    let imported = 0;
+    const failures: string[] = [];
+    try {
+      const db = await getDatabase();
+      for (let index = 0; index < pdfFiles.length; index += 1) {
+        const file = pdfFiles[index];
+        setMessage("Studio dei PDF: documento " + (index + 1) + " di " + pdfFiles.length + " — " + file.name);
+        try {
+          const extracted = await extractPdf(file);
+          if (!extracted.text) {
+            throw new Error("Non è stato possibile estrarre testo, nemmeno tramite OCR.");
+          }
+
+          const createdAt = new Date(Date.now() + index).toISOString();
+          await db.execute(
+            "INSERT INTO documents (name, page_count, extracted_text, created_at) VALUES ($1, $2, $3, $4)",
+            [file.name, extracted.pages, extracted.text, createdAt]
+          );
+          const inserted = await db.select<Array<{ id: number }>>(
+            "SELECT id FROM documents WHERE name = $1 AND created_at = $2 ORDER BY id DESC LIMIT 1",
+            [file.name, createdAt]
+          );
+          const documentId = inserted[0]?.id;
+          if (!documentId) throw new Error("Documento salvato ma identificativo non recuperabile.");
+
+          setMessage("Indicizzazione " + file.name + ": preparo i passaggi per ricerca e tutor...");
+          const indexed = await indexDocumentChunks(db, documentId, extracted.text, (done, total) => {
+            setMessage(
+              "PDF " + (index + 1) + "/" + pdfFiles.length + " · " + file.name +
+              " — indicizzazione " + done + "/" + total + " blocchi"
+            );
+          });
+          imported += 1;
+          const ocrMessage = extracted.ocrPages ? " OCR in " + extracted.ocrPages + " pagine." : "";
+          const searchMessage = indexed.embedded
+            ? " Ricerca semantica pronta."
+            : " Ricerca per parole chiave pronta.";
+          setMessage(
+            "PDF " + (index + 1) + "/" + pdfFiles.length + " studiato e indicizzato: " +
+            extracted.pages + " pagine, " + indexed.chunks + " blocchi." + ocrMessage + searchMessage
+          );
+        } catch (error) {
+          failures.push(file.name + ": " + String(error));
+        }
+      }
+
       await loadDocuments();
+      const parts = [imported + " di " + pdfFiles.length + " PDF importati, studiati e aggiunti alla biblioteca."];
+      if (ignored) parts.push(ignored + " file non PDF ignorati.");
+      if (failures.length) parts.push("Non completati: " + failures.join(" | "));
+      if (imported > 1) parts.push("Ora puoi chiedere al Tutor di confrontare e integrare i concetti tra tutti i documenti.");
+      setMessage(parts.join(" "));
     } catch (error) {
-      setMessage("Importazione non riuscita: " + String(error));
+      setMessage("Archivio non disponibile: " + String(error));
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -247,11 +281,12 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
   return (
     <div className="page-stack">
       <section className="page-heading">
-        <div><p className="eyebrow">MATERIALI DIDATTICI</p><h1>La tua biblioteca</h1><p className="page-subtitle">Importa dispense, appunti e PDF: Hermione estrae il testo, indicizza i contenuti e li prepara per il tutor e i riassunti.</p></div>
+        <div><p className="eyebrow">MATERIALI DIDATTICI</p><h1>La tua biblioteca</h1><p className="page-subtitle">Seleziona più PDF in un'unica volta: Hermione li studia in sequenza, riconosce le pagine scansionate e integra i contenuti nella biblioteca per confrontarli con il Tutor.</p></div>
         <div className="library-actions">
           <button className="button button-secondary" disabled={reindexBusy || documents.length === 0} onClick={() => void runReindex()}>{reindexBusy ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} Aggiorna indice</button>
+          {documents.length > 1 && onAskTutorAll && <button className="button button-secondary" disabled={busy} onClick={onAskTutorAll}><BookOpenText size={15} /> Integra i PDF</button>}
           <button className="button button-primary" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? <LoaderCircle className="spin" size={16} /> : <FileUp size={16} />} {busy ? "Elaborazione..." : "Importa PDF"}</button>
-          <input ref={inputRef} className="visually-hidden" type="file" accept=".pdf,application/pdf" onChange={(event) => void handleFile(event.target.files?.[0])} />
+          <input ref={inputRef} className="visually-hidden" type="file" accept=".pdf,application/pdf" multiple onChange={(event) => void handleFiles(event.target.files)} />
         </div>
       </section>
 
