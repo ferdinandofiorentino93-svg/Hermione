@@ -15,7 +15,7 @@
   --soft-teal: #eaf3f1;
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 760px; min-height: 100vh; background: var(--canvas); }
+body { margin: 0; min-width: 360px; min-height: 100vh; background: var(--canvas); }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .58; }
@@ -637,3 +637,132 @@ h1 { font-size: 29px; margin-bottom: 7px; color: #243246; }
 .chat-bubble .tutor-message-divider { width: 100%; margin: 7px 0; border: 0; border-top: 1px solid #e8ecec; }
 .chat-bubble .tutor-message-content strong { font-weight: 700; color: #344b58; }
 .chat-bubble .tutor-message-content code { padding: 1px 4px; border-radius: 4px; background: #f0f3f4; font-size: .92em; }
+
+
+/* Android tablet layout: keeps navigation reachable in portrait and landscape. */
+.mobile-nav { display: none; }
+.mobile-app .sidebar { display: none; }
+.mobile-app .main-area { width: 100%; min-width: 0; }
+.mobile-app .topbar { height: 58px; min-height: 58px; padding: 0 17px; }
+.mobile-app .topbar-right { gap: 9px; }
+.mobile-app .privacy-indicator { display: none; }
+.mobile-app .page-content { padding: 18px 16px 104px; max-width: 1200px; }
+.mobile-app .page-stack { gap: 17px; }
+.mobile-app .mobile-nav {
+  position: fixed;
+  z-index: 100;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid #e6eaed;
+  box-shadow: 0 -5px 20px #25354a0d;
+  scrollbar-width: none;
+}
+.mobile-app .mobile-nav::-webkit-scrollbar { display: none; }
+.mobile-app .mobile-nav button {
+  flex: 1 0 74px;
+  min-width: 70px;
+  border: 0;
+  border-radius: 9px;
+  padding: 5px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #788493;
+  background: transparent;
+  font-size: 9px;
+  line-height: 1.15;
+  white-space: normal;
+}
+.mobile-app .mobile-nav button.active {
+  color: #426d68;
+  background: #edf4f2;
+  font-weight: 700;
+}
+.mobile-app .mobile-nav button span { max-width: 78px; }
+.mobile-app .page-heading { align-items: stretch; flex-direction: column; gap: 12px; }
+.mobile-app .library-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mobile-app .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.mobile-app .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.mobile-app .welcome-panel { min-height: 0; padding: 24px; }
+.mobile-app .welcome-illustration { display: none; }
+.mobile-app .welcome-panel h1 { font-size: 27px; }
+.mobile-app .welcome-actions { flex-wrap: wrap; gap: 12px; }
+.mobile-app .document-row { flex-wrap: wrap; }
+.mobile-app .document-actions { width: 100%; display: flex; flex-wrap: wrap; justify-content: flex-start; }
+.mobile-app .tutor-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.mobile-app .tutor-aside { display: none; }
+.mobile-app .tutor-main { min-height: min(76vh, 880px); }
+.mobile-app .tutor-topbar { height: auto; min-height: 64px; flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+.mobile-app .tutor-controls { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.mobile-app .tutor-mode-button { padding: 7px 8px; }
+.mobile-app .tutor-mode-button span { display: none; }
+.mobile-app .tutor-topbar select { max-width: 100%; }
+.mobile-app .chat-messages { max-height: none; min-height: 360px; padding: 15px 12px; }
+.mobile-app .chat-bubble { max-width: calc(100% - 38px); }
+.mobile-app .chat-composer { padding: 11px 11px 28px; }
+.mobile-app .chat-composer textarea { font-size: 14px; min-height: 76px; }
+.mobile-app .send-button { right: 20px; top: 21px; }
+.mobile-app .remote-ai-fields { grid-template-columns: 1fr; }
+.mobile-app .remote-ai-config { margin: 10px; }
+.mobile-app .cornell-grid { grid-template-columns: 1fr; }
+.mobile-app .panel { padding: 16px; }
+.mobile-app .tutor-main.panel { padding: 0; }
+.mobile-app .privacy-note { font-size: 11px; }
+.mobile-app input, .mobile-app select, .mobile-app textarea { font-size: 16px; }
+
+/* Focus keeps the conversation central and removes secondary study prompts. */
+.tutor-layout.focus-mode { display: block; }
+.tutor-layout.focus-mode .tutor-aside { display: none; }
+.tutor-layout.focus-mode .tutor-main { width: 100%; max-width: 1120px; margin: 0 auto; }
+.tutor-controls { display: flex; align-items: center; gap: 6px; }
+.tutor-mode-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #e2e8e8;
+  border-radius: 8px;
+  padding: 7px 9px;
+  color: #718078;
+  background: white;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tutor-mode-button.selected { color: #456f67; background: #edf4f2; border-color: #cdded8; }
+.tutor-mode-button strong { font-size: 8px; letter-spacing: .3px; }
+.remote-ai-config {
+  margin: 12px 16px;
+  padding: 14px;
+  border: 1px solid #dfe9e5;
+  border-radius: 10px;
+  background: #f7faf9;
+}
+.remote-ai-heading strong { display: block; color: #40594f; font-size: 11px; }
+.remote-ai-heading span { display: block; color: #8a9a94; font-size: 9.5px; line-height: 1.5; margin-top: 4px; }
+.remote-ai-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.remote-ai-fields label { display: flex; flex-direction: column; gap: 5px; color: #596e65; font-size: 9.5px; font-weight: 700; }
+.remote-ai-fields input { min-width: 0; border: 1px solid #dfe7e4; border-radius: 7px; padding: 9px 10px; color: #40564f; background: white; font-size: 11px; }
+.remote-key-field { grid-column: 1 / -1; }
+.remote-ai-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.remote-ai-actions span { color: #66877d; font-size: 9px; }
+.remote-ai-config > p { color: #9a8b7b; font-size: 9px; line-height: 1.5; margin: 10px 0 0; }
+.tutor-message-content a { color: #4c8177; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .stats-grid, .module-grid { grid-template-columns: 1fr; }
+  .mobile-app .stats-grid, .mobile-app .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mobile-app .section-title-row { align-items: flex-start; flex-direction: column; }
+  .mobile-app .bottom-callout { align-items: flex-start; flex-wrap: wrap; }
+  .mobile-app .bottom-callout > div:nth-child(2) { min-width: 75%; }
+  .mobile-app .method-intro { grid-template-columns: 1fr; }
+  .mobile-app .document-actions .button { font-size: 10px; }
+}
