@@ -1,0 +1,78 @@
+name: Android tablet APK
+
+on:
+  push:
+    branches:
+      - feat/android-s10-lite-research
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hermione-android-tablet
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Build ARM64 APK for Android tablets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+          accept-android-sdk-licenses: true
+
+      - name: Install Android SDK and NDK packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install JavaScript dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build web frontend
+        run: npm run build
+
+      - name: Initialize Tauri Android project
+        run: npm run tauri android init -- --ci
+
+      - name: Build installable ARM64 debug APK
+        run: npm run tauri android build -- --apk --target aarch64 --debug --ci
+
+      - name: Verify APK output
+        run: |
+          find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" -print
+          find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" | grep -q '\.apk$'
+
+      - name: Upload APK for tablet installation
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hermione-Tab-S10-Lite-ARM64-APK
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30
