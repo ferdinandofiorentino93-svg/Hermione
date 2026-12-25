@@ -30,7 +30,7 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
+export default function Library({ models, onAskTutor, onAskTutorAll, onOpenSettings }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [busy, setBusy] = useState(false);
@@ -288,7 +288,7 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
           <button className="button button-secondary" disabled={reindexBusy || documents.length === 0} onClick={() => void runReindex()}>{reindexBusy ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} Aggiorna indice</button>
           {documents.length > 1 && onAskTutorAll && <button className="button button-secondary" disabled={busy} onClick={onAskTutorAll}><BookOpenText size={15} /> Integra i PDF</button>}
           <button className="button button-primary" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? <LoaderCircle className="spin" size={16} /> : <FileUp size={16} />} {busy ? "Elaborazione..." : "Importa PDF"}</button>
-          <input ref={inputRef} className="visually-hidden" type="file" accept=".pdf,application/pdf" multiple onChange={(event) => void handleFiles(event.target.files)} />
+          <input ref={inputRef} className="visually-hidden" type="file" accept=".pdf,application/pdf" multiple onChange={(event) => void handleFiles(event.target.files ?? undefined)} />
         </div>
       </section>
 
