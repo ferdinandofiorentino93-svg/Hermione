@@ -93,7 +93,7 @@ function App() {
   const pageTitle = nav.find((item) => item.id === view)?.label ?? "Hermione";
 
   return (
-    <div className="app-shell">
+    <div className={"app-shell" + (mobile ? " mobile-app" : "")}>
       <aside className={"sidebar " + (sidebarCollapsed ? "collapsed" : "")}>
         <div className="brand-lockup">
           <div className="brand-mark"><span>H</span><Sparkles size={12} /></div>
