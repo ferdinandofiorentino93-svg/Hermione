@@ -34,6 +34,7 @@ function App() {
   const [ollamaVersion, setOllamaVersion] = useState<string | null>(null);
   const [ollamaAvailable, setOllamaAvailable] = useState(false);
   const [desktop, setDesktop] = useState(false);
+  const [mobile, setMobile] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [stats, setStats] = useState<Stats>({ notes: 0, documents: 0, quizzes: 0 });
   const [tutorDocumentId, setTutorDocumentId] = useState<number | null>(null);
@@ -65,10 +66,20 @@ function App() {
 
   useEffect(() => {
     const runningInTauri = isTauri();
+    const runningOnAndroid = /Android/i.test(navigator.userAgent);
     setDesktop(runningInTauri);
+    setMobile(runningOnAndroid);
+    if (runningOnAndroid) setSidebarCollapsed(true);
     if (runningInTauri) {
-      void refreshModels();
       void refreshStats();
+      if (!runningOnAndroid) {
+        void refreshModels();
+      } else {
+        // Ollama runs on a desktop host, not inside the Android tablet app.
+        setOllamaAvailable(false);
+        setOllamaVersion(null);
+        setModels([]);
+      }
     }
   }, [refreshModels, refreshStats]);
 
@@ -96,15 +107,23 @@ function App() {
         <div className="sidebar-spacer" />
         {!sidebarCollapsed && <div className="local-status"><span className={"status-dot " + (ollamaAvailable ? "online" : "offline")} /><div><strong>{ollamaAvailable ? "AI locale collegata" : "AI locale non collegata"}</strong><span>{models.length} modelli installati</span></div></div>}
         <NavItem item={nav[7]} active={view === "settings"} collapsed={sidebarCollapsed} onClick={() => setView("settings")} />
-        {!sidebarCollapsed && <div className="sidebar-footer">Hermione · Versione 0.1.0</div>}
+        {!sidebarCollapsed && <div className="sidebar-footer">Hermione · Versione 0.2.0</div>}
       </aside>
+      {mobile && <nav className="mobile-nav" aria-label="Navigazione principale">
+        {nav.map((item) => {
+          const Icon = item.icon;
+          return <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => setView(item.id)}>
+            <Icon size={18} strokeWidth={view === item.id ? 2.2 : 1.8} /><span>{item.label}</span>
+          </button>;
+        })}
+      </nav>}
 
       <main className="main-area">
         <header className="topbar">
           <div className="breadcrumb"><span>Hermione</span><span className="breadcrumb-separator">/</span><strong>{pageTitle}</strong></div>
           <div className="topbar-right">
             <Notifications desktop={desktop} onOpenStudyPlan={() => setView("studyPlan")} />
-            <span className="privacy-indicator"><span className="status-dot online" /> Elaborazione locale</span>
+            <span className="privacy-indicator"><span className="status-dot online" /> {mobile ? "PDF locali · ricerca web verificata" : "Elaborazione locale"}</span>
             <div className="user-avatar">S</div>
           </div>
         </header>
@@ -112,8 +131,8 @@ function App() {
           {!desktop && <div className="browser-warning">Stai visualizzando l'anteprima web. Per database, PDF e AI locale avvia Hermione come applicazione desktop con il comando di sviluppo.</div>}
           {view === "home" && <Dashboard stats={stats} models={models} ollamaAvailable={ollamaAvailable} onNavigate={setView} />}
           {view === "notes" && <Notes models={models} onOpenSettings={() => setView("settings")} />}
-          {view === "library" && <Library models={models} onAskTutor={openTutor} onOpenSettings={() => setView("settings")} />}
-          {view === "tutor" && <Tutor models={models} documentId={tutorDocumentId} documentName={tutorDocumentName} initialPrompt={tutorPrompt} onOpenSettings={() => setView("settings")} />}
+          {view === "library" && <Library models={models} onAskTutor={openTutor} onAskTutorAll={() => openTutor("Biblioteca completa", null, "Confronta e integra tutti i PDF della mia biblioteca. Individua concetti comuni, differenze, eventuali contraddizioni e collegamenti tra gli argomenti. Per ogni passaggio cita il documento e la pagina. Concludi con una sintesi integrata e una mappa dei collegamenti.")} onOpenSettings={() => setView("settings")} />}
+          {view === "tutor" && <Tutor models={models} documentId={tutorDocumentId} documentName={tutorDocumentName} initialPrompt={tutorPrompt} mobile={mobile} onOpenSettings={() => setView("settings")} />}
           {view === "studyPlan" && <StudyPlan models={models} desktop={desktop} onOpenSettings={() => setView("settings")} onNotificationsChanged={() => window.dispatchEvent(new Event("hermione:notifications-changed"))} />}
           {view === "practice" && <Assessment mode="quiz" models={models} onOpenLibrary={() => setView("library")} onOpenSettings={() => setView("settings")} />}
           {view === "exams" && <Assessment mode="exam" models={models} onOpenLibrary={() => setView("library")} onOpenSettings={() => setView("settings")} />}
