@@ -10,6 +10,7 @@ export interface ResearchSource {
   publisher: string;
   doi: string;
   url: string;
+  abstract_text: string;
   cited_by_count: number | null;
   verification: string;
 }
@@ -67,5 +68,6 @@ export function formatResearchReferences(sources: ResearchSource[]): string {
     const year = source.year ? \` (\${source.year})\` : "";
     return \`- **[\${source.id}] \${authorList}\${suffix}\${year}.** \${source.title}. *\${source.journal}*. \${source.publisher}. [DOI: \${source.doi}](\${source.url})\n  - Verifica: DOI e corrispondenza dei metadati confermati interrogando direttamente Crossref. La peer review e la qualità metodologica non sono certificate da questa verifica.\`;
   });
-  return "\n\n---\n\n### Fonti consultate e verificate\n" + lines.join("\n\n");
+  return "\n\n---\n\n### Fonti consultate e verificate\n" + lines.join("\n\n") +
+    "\n\n*La sintesi online usa gli abstract disponibili e i metadati bibliografici: non implica che sia stato letto o verificato integralmente il testo completo di ogni articolo.*";
 }
