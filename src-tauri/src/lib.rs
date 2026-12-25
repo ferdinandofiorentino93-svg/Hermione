@@ -823,6 +823,7 @@ async fn ask_remote_tutor(
         .ok_or_else(|| "Il servizio AI non ha restituito testo. Controlla che il modello scelto supporti la chat.".to_string())
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let migrations = vec![
         Migration {
