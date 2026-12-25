@@ -491,6 +491,7 @@ struct ResearchSource {
     publisher: String,
     doi: String,
     url: String,
+    abstract_text: String,
     cited_by_count: Option<i64>,
     verification: String,
 }
@@ -541,6 +542,59 @@ fn crossref_marks_retraction(value: &Value) -> bool {
     update_to_mentions_retraction || relation_mentions_retraction
 }
 
+
+fn clean_abstract_markup(value: &str) -> String {
+    let mut output = String::with_capacity(value.len());
+    let mut inside_tag = false;
+    for character in value.chars() {
+        match character {
+            '<' => inside_tag = true,
+            '>' => {
+                inside_tag = false;
+                output.push(' ');
+            }
+            _ if !inside_tag => output.push(character),
+            _ => {}
+        }
+    }
+    output
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&#39;", "'")
+        .replace("&nbsp;", " ")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+async fn lookup_europe_pmc_abstract(client: &Client, doi: &str) -> Option<String> {
+    let query = format!("DOI:\"{}\"", doi);
+    let response = client.get("https://www.ebi.ac.uk/europepmc/webservices/rest/search")
+        .query(&[
+            ("query", query.as_str()),
+            ("format", "json"),
+            ("pageSize", "1"),
+            ("resultType", "core"),
+        ])
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let payload: Value = response.json().await.ok()?;
+    let result = payload.get("resultList")
+        .and_then(|list| list.get("result"))
+        .and_then(Value::as_array)
+        .and_then(|items| items.first())?;
+    let abstract_text = result.get("abstractText").and_then(Value::as_str)?;
+    let cleaned = clean_abstract_markup(abstract_text);
+    if cleaned.chars().count() < 120 { None } else { Some(cleaned) }
+}
+
 #[tauri::command]
 async fn search_verified_sources(query: String, limit: Option<usize>) -> Result<Vec<ResearchSource>, String> {
     let query = query.trim();
@@ -560,7 +614,7 @@ async fn search_verified_sources(query: String, limit: Option<usize>) -> Result<
             ("query.bibliographic", query),
             ("filter", "type:journal-article"),
             ("rows", "14"),
-            ("select", "DOI,title,author,published,published-print,published-online,issued,container-title,publisher,type,relation,update-to,is-referenced-by-count"),
+            ("select", "DOI,title,author,published,published-print,published-online,issued,container-title,publisher,type,relation,update-to,is-referenced-by-count,abstract"),
         ])
         .send()
         .await
@@ -646,6 +700,18 @@ async fn search_verified_sources(query: String, limit: Option<usize>) -> Result<
             continue;
         }
 
+        let mut abstract_text = verified_record.get("abstract")
+            .and_then(Value::as_str)
+            .map(clean_abstract_markup)
+            .unwrap_or_default();
+        if abstract_text.chars().count() < 120 {
+            abstract_text = lookup_europe_pmc_abstract(&client, &doi).await.unwrap_or_default();
+        }
+        // Metadata without an abstract is not enough evidence for an explanatory answer.
+        if abstract_text.chars().count() < 120 {
+            continue;
+        }
+
         let authors = verified_record.get("author")
             .and_then(Value::as_array)
             .map(|list| list.iter().filter_map(|author| {
@@ -672,6 +738,7 @@ async fn search_verified_sources(query: String, limit: Option<usize>) -> Result<
             publisher: verified_publisher,
             doi: doi.clone(),
             url: format!("https://doi.org/{doi}"),
+            abstract_text,
             cited_by_count,
             verification: "DOI risolto e corrispondenza di DOI, titolo e rivista confermata con una seconda interrogazione diretta a Crossref. Il record non segnala una ritrattazione. Crossref non certifica da solo peer review, qualità metodologica o assenza di conflitti di interesse.".to_string(),
         });
