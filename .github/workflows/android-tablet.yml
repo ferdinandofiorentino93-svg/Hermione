@@ -52,6 +52,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm install
 
+      - name: Generate application icons
+        run: npm run icons
+
       - name: Run tests
         run: npm test
 
