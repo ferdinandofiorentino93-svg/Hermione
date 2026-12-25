@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Bot, BookOpen, CornerDownLeft, LoaderCircle, MessageCircle, Sparkles, UserRound, Globe2, Focus, Settings2, ShieldCheck } from "lucide-react";
+import { Bot, BookOpen, CornerDownLeft, LoaderCircle, MessageCircle, Sparkles, UserRound, Globe2, Focus, Settings2 } from "lucide-react";
 import { askLocalTutorStream, type ChatMessage, type LocalModel } from "../lib/ollama";
 import { getDatabase } from "../lib/database";
 import { buildSourceContext, retrieveRelevantChunks } from "../lib/rag";
@@ -123,7 +123,7 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
       let researchError = "";
       if (researchMode) {
         try {
-          researchSources = await searchVerifiedSources(text, 6);
+          researchSources = await searchVerifiedSources(text, 3);
         } catch (error) {
           researchError = String(error);
         }
@@ -165,6 +165,18 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
         ...message,
         content: index === list.length - 1 ? message.content : message.content.slice(-600)
       }));
+      if (researchMode && relevant.length === 0 && researchSources.length === 0) {
+        const noEvidence = researchError
+          ? "Non posso formulare una risposta verificata: la ricerca esterna non è riuscita e non ho trovato passaggi pertinenti nella tua biblioteca. Dettaglio tecnico: " + researchError
+          : "Non posso formulare una risposta verificata: non ho trovato articoli accademici con DOI e abstract verificabili né passaggi pertinenti nei PDF. Non invento fonti o riferimenti.";
+        setRetrievalLabel(researchError ? "Ricerca non disponibile." : "Nessuna fonte verificabile trovata.");
+        setMessages((current) => [...current, {
+          role: "assistant",
+          content: noEvidence + formatResearchReferences([])
+        }]);
+        return;
+      }
+
       const outputTokenLimit = getTutorOutputTokenLimit(text);
       setRetrievalLabel("Contesto pronto. La risposta apparirà qui man mano che viene generata...");
       responsePlaceholder = true;
@@ -249,8 +261,8 @@ export default function Tutor({ models, documentId, documentName, initialPrompt,
       const detail = String(error);
       const timeout = /timeout|timed out|superato il limite/i.test(detail);
       const message = timeout
-        ? "La risposta ha impiegato troppo tempo. Prova il modello più leggero disponibile in Impostazioni AI oppure riduci la domanda a un singolo passaggio."
-        : "Non riesco a completare la richiesta. Controlla che Ollama sia avviato e che il modello conversazionale sia installato.\n\nDettaglio: " + detail;
+        ? "La risposta ha impiegato troppo tempo. Prova un modello remoto più rapido oppure riduci la domanda a un singolo passaggio."
+        : "Non riesco a completare la richiesta. Verifica la connessione, l'endpoint AI e il modello configurato oppure controlla che Ollama sia avviato.\n\nDettaglio: " + detail;
       const visibleError = streamedAnswer.trim()
         ? streamedAnswer + "\n\n⚠️ La risposta si è interrotta prima del completamento. Il testo sopra è parziale: riprova la richiesta oppure scegli un modello più adatto in Impostazioni AI."
         : message;
