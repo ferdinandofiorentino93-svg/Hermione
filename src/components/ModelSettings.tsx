@@ -43,6 +43,8 @@ export default function ModelSettings({ available, version, models, onRefresh }:
   const [hardware, setHardware] = useState<HardwareProfile | null>(null);
   const [hardwareBusy, setHardwareBusy] = useState(false);
   const [hardwareError, setHardwareError] = useState("");
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const ollamaDownloadUrl = "https://ollama.com/download";
   const installed = useMemo(() => new Set(models.map((model) => model.name)), [models]);
   const embeddingInstalled = installed.has("nomic-embed-text:latest") || [...installed].some((name) => name.startsWith("nomic-embed-text:"));
 
@@ -108,7 +110,7 @@ export default function ModelSettings({ available, version, models, onRefresh }:
         <div>
           <p className="eyebrow">PERSONALIZZAZIONE</p>
           <h1>Modelli AI locali</h1>
-          <p className="page-subtitle">Scegli il modello che il tuo computer può eseguire. I modelli restano sul tuo dispositivo.</p>
+          <p className="page-subtitle">{isAndroid ? "Il tablet può usare Hermione con un servizio AI online. Per usare Ollama, installalo su un computer Windows, macOS o Linux che farà da server." : "Scegli il modello che il tuo computer può eseguire. I modelli restano sul tuo dispositivo."}</p>
         </div>
         <button className="button button-secondary" onClick={() => void onRefresh()}><RefreshCw size={16} /> Controlla</button>
       </section>
@@ -141,10 +143,14 @@ export default function ModelSettings({ available, version, models, onRefresh }:
       <section className={"connection-card " + (available ? "connected" : "disconnected")}>
         <div className="connection-icon">{available ? <Wifi size={20} /> : <WifiOff size={20} />}</div>
         <div className="connection-copy">
-          <strong>{available ? "Ollama è collegato" : "Ollama non è raggiungibile"}</strong>
-          <span>{available ? "Versione " + (version ?? "rilevata") + " · server locale 127.0.0.1:11434" : "Installa Ollama per Windows. Dopo l'installazione, avvialo e torna qui per premere «Controlla»."}</span>
+          <strong>{available ? "Ollama è collegato" : isAndroid ? "Installa Ollama su un computer" : "Ollama non è raggiungibile"}</strong>
+          <span>{available
+            ? "Versione " + (version ?? "rilevata") + " · server locale 127.0.0.1:11434"
+            : isAndroid
+              ? "Ollama non dispone di un'app Android ufficiale. Apri la pagina ufficiale e scaricalo sul computer Windows, macOS o Linux che userai come server AI."
+              : "Scarica Ollama per il tuo sistema operativo. Dopo l'installazione, avvialo e torna qui per premere «Controlla»."}</span>
         </div>
-        {!available && <a className="button button-primary" href="https://ollama.com/download/OllamaSetup.exe" target="_blank" rel="noreferrer" aria-label="Scarica Ollama per Windows dal sito ufficiale"><Download size={16} /> Scarica Ollama per Windows</a>}
+        {!available && <a className="button button-primary" href={ollamaDownloadUrl} target="_blank" rel="noopener noreferrer" aria-label="Apri la pagina ufficiale per scaricare Ollama"><Download size={16} /> {isAndroid ? "Vai al download di Ollama" : "Scarica Ollama"}</a>}
       </section>
 
       <div className="section-title-row">
