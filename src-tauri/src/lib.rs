@@ -666,8 +666,11 @@ async fn search_verified_sources(query: String, limit: Option<usize>) -> Result<
             Ok(url) => url,
             Err(_) => continue,
         };
-        if verification_url.path_segments_mut().map(|mut segments| segments.push(&doi)).is_err() {
-            continue;
+        match verification_url.path_segments_mut() {
+            Ok(mut segments) => {
+                segments.push(&doi);
+            }
+            Err(_) => continue,
         }
         let verification_response = match client.get(verification_url).send().await {
             Ok(response) if response.status().is_success() => response,
