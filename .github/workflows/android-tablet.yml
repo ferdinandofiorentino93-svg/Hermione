@@ -61,6 +61,12 @@ jobs:
       - name: Initialize Tauri Android project
         run: npm run tauri android init -- --ci
 
+      - name: Ensure Android network permissions
+        run: |
+          MANIFEST="src-tauri/gen/android/app/src/main/AndroidManifest.xml"
+          grep -q 'android.permission.INTERNET' "$MANIFEST" || sed -i '/<manifest[^>]*>/a\    <uses-permission android:name="android.permission.INTERNET" />' "$MANIFEST"
+          grep -q 'android.permission.ACCESS_NETWORK_STATE' "$MANIFEST" || sed -i '/<manifest[^>]*>/a\    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />' "$MANIFEST"
+
       - name: Build installable ARM64 debug APK
         run: npm run tauri android build -- --apk --target aarch64 --debug --ci
 
