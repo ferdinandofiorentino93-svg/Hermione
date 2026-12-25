@@ -86,7 +86,8 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
               }
             });
           }
-          const viewport = page.getViewport({ scale: 1.8 });
+          const mobileScale = /Android/i.test(navigator.userAgent) ? 1.35 : 1.8;
+          const viewport = page.getViewport({ scale: mobileScale });
           const canvas = document.createElement("canvas");
           canvas.width = Math.ceil(viewport.width);
           canvas.height = Math.ceil(viewport.height);
@@ -104,6 +105,7 @@ export default function Library({ models, onAskTutor, onOpenSettings }: Props) {
       }
     } finally {
       if (worker) await worker.terminate();
+      await pdf.destroy();
     }
 
     return { text: pages.join("\n\n").trim(), pages: pdf.numPages, ocrPages };
