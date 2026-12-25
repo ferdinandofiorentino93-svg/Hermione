@@ -11,7 +11,8 @@
     "icons": "tauri icon src-tauri/icons/icon.svg --output src-tauri/icons",
     "desktop:dev": "npm run icons && tauri dev",
     "desktop:build": "npm run icons && tauri build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "android:build": "tauri android build --apk --target aarch64"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
